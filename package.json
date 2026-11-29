@@ -1,0 +1,13 @@
+{
+  "name": "giyimfirsatlari-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GiyimFirsatlari.com — Çoklu Kutu Kampanya (Mix & Match Bundle OnePage) Vitrin + Tam Uyumlu Yönetim Paneli + Medusa v2 Uyumlu Altyapı",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

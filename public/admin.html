@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yönetim Paneli — GiyimFirsatlari.com</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F4F6F9; color: #0F172A; -webkit-font-smoothing: antialiased; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    @media print {
+      body * { visibility: hidden; }
+      #printSlipModal, #printSlipModal * { visibility: visible; }
+      #printSlipModal { position: fixed; inset: 0; background: white; padding: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col lg:flex-row">
+
+  <!-- LEFT SIDEBAR NAVIGATION (Tailored 1:1 to Storefront Modules) -->
+  <aside class="w-full lg:w-68 bg-slate-950 text-white shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800 lg:min-h-screen">
+    <div class="p-5 border-b border-slate-800/80 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div id="adminBrandIcon" class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center text-xs shadow">GF</div>
+        <div>
+          <div id="adminBrandTitle" class="font-extrabold text-sm tracking-tight">GİYİM FIRSATLARI</div>
+          <div id="adminDomainSub" class="text-[11px] text-slate-400 font-mono">giyimfirsatlari.com</div>
+        </div>
+      </div>
+      <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[10px] font-bold border border-emerald-500/30">v2 PRO</span>
+    </div>
+
+    <nav class="p-3 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible flex-1">
+      <button onclick="switchTab('dashboard')" data-nav="dashboard" class="admin-nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer">
+        <span>📊</span> <span>Genel Bakış & Ciro</span>
+      </button>
+      <button onclick="switchTab('orders')" data-nav="orders" class="admin-nav-btn flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer">
+        <span class="flex items-center gap-2.5"><span>🛒</span> <span>Kutu Siparişleri</span></span>
+        <span id="navOrdersCount" class="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-mono text-[10px] font-extrabold">0</span>
+      </button>
+      <button onclick="switchTab('campaigns')" data-nav="campaigns" class="admin-nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer">
+        <span>📦</span> <span>Kampanya Paketleri</span>
+      </button>
+      <button onclick="switchTab('products')" data-nav="products" class="admin-nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer">
+        <span>👗</span> <span>Ürünler & Video Galeri</span>
+      </button>
+      <button onclick="switchTab('heroes')" data-nav="heroes" class="admin-nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer">
+        <span>🎬</span> <span>Hero & Vitrin Carousel</span>
+      </button>
+      <button onclick="switchTab('upsells')" data-nav="upsells" class="admin-nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer">
+        <span>🎁</span> <span>Kasa Önü Fırsatları</span>
+      </button>
+      <button onclick="switchTab('settings')" data-nav="settings" class="admin-nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer">
+        <span>⚙️</span> <span>Alan Adı, Ödeme & Ayarlar</span>
+      </button>
+    </nav>
+
+    <div class="hidden lg:block p-4 border-t border-slate-800/80 space-y-2">
+      <a href="/" target="_blank" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+        <span>↗ Canlı Mağazayı Aç</span>
+      </a>
+      <button onclick="logoutAdmin()" class="w-full py-2 px-3.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/20 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer">
+        <span>🔒 Güvenli Çıkış Yap</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- STICKY TOP ACTION HEADER -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 id="activePageHeading" class="text-base sm:text-lg font-extrabold text-slate-900">Genel Bakış</h1>
+        <p id="activePageSub" class="text-xs text-slate-500">Mağaza performansı, kampanya paketleri ve canlı kutu siparişleri</p>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span id="unsavedIndicator" class="hidden px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">● Kaydedilmemiş Değişiklik Var</span>
+        <a href="/" target="_blank" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+          ↗ Vitrini Gör
+        </a>
+        <button id="saveAllBtn" onclick="saveAllConfig()" class="px-4 sm:px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-2 cursor-pointer">
+          <span>💾 Değişiklikleri Kaydet & Yayınla</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT CONTAINER -->
+    <main id="adminMainView" class="p-4 sm:p-7 max-w-6xl w-full mx-auto space-y-6 flex-1"></main>
+  </div>
+
+  <!-- SHIPPING LABEL / PACKING SLIP PRINT MODAL -->
+  <div id="printSlipModal" onclick="if(event.target===this) closePrintModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-300">
+      <div id="printSlipBody" class="space-y-3 text-xs text-slate-900"></div>
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 no-print">
+        <button onclick="closePrintModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">Kapat</button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">🖨️ Fişi Yazdır</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN AUTHENTICATION / FIRST-RUN SETUP OVERLAY -->
+  <div id="adminAuthOverlay" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl space-y-6 border border-slate-200">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-slate-950 text-white font-serif italic font-bold text-lg flex items-center justify-center shadow">GF</div>
+        <div>
+          <div class="text-base font-extrabold text-slate-900">GİYİM FIRSATLARI</div>
+          <div id="authSubtitle" class="text-xs text-slate-500 font-mono">giyimfirsatlari.com • Yönetim Paneli</div>
+        </div>
+      </div>
+
+      <div id="authSetupNotice" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
+        <strong>🔐 İlk Kurulum:</strong> Yönetim panelinizi korumak için kendi yönetici kullanıcı adınızı ve şifrenizi belirleyin. Şifreniz sunucuda kriptografik (scrypt) özet olarak saklanır.
+      </div>
+
+      <form id="adminAuthForm" onsubmit="submitAdminAuth(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Yönetici Kullanıcı Adı</label>
+          <input type="text" id="authUsername" required minlength="3" placeholder="Örn: admin" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:outline-none text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Yönetici Şifresi</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:outline-none text-sm font-mono" />
+        </div>
+        <div id="authErrorMsg" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></div>
+        <button type="submit" id="authSubmitBtn" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+          Giriş Yap
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="adminToast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-bold">
+    <span id="adminToastIcon" class="text-emerald-400">✓</span>
+    <span id="adminToastMsg">Kaydedildi</span>
+  </div>
+
+  <script>
+    let STATE = null;
+    let currentTab = 'dashboard';
+    let selectedAdminCampIdx = 0;
+    let selectedOrderFilter = 'all';
+    let orderSearchQuery = '';
+    let isDirty = false;
+    // Per-product target upload slot (0 = 1st, 1 = 2nd, 2 = 3rd, -1 = append)
+    const prodUploadSlotPref = {};
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatTL(num) {
+      const n = Math.round((Number(num) || 0) * 100) / 100;
+      return Number.isInteger(n) ? n.toLocaleString('tr-TR') + ' ₺' : n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+    }
+
+    function markDirty() {
+      isDirty = true;
+      document.getElementById('unsavedIndicator').classList.remove('hidden');
+    }
+
+    function clearDirty() {
+      isDirty = false;
+      document.getElementById('unsavedIndicator').classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function notify(msg, icon = '✓') {
+      const el = document.getElementById('adminToast');
+      document.getElementById('adminToastMsg').textContent = msg;
+      document.getElementById('adminToastIcon').textContent = icon;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-2'), 2800);
+    }
+
+    async function uploadFileToServer(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const res = await fetch('/api/admin/upload', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fileName: file.name,
+                mimeType: file.type,
+                dataUrl: reader.result
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Yükleme başarısız');
+            resolve(data);
+          } catch (e) { reject(e); }
+        };
+        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function loadAdminData() {
+      const res = await fetch('/api/admin/config');
+      STATE = await res.json();
+      syncSidebarHeader();
+      renderCurrentTab();
+    }
+
+    function syncSidebarHeader() {
+      if (!STATE) return;
+      const s = STATE.siteSettings || {};
+      document.getElementById('adminBrandTitle').textContent = s.brandName || 'GİYİM FIRSATLARI';
+      document.getElementById('adminDomainSub').textContent = s.domain || 'giyimfirsatlari.com';
+      document.getElementById('adminBrandIcon').textContent = (s.logoLetter || 'GF').toUpperCase();
+      document.getElementById('navOrdersCount').textContent = String((STATE.orders || []).length);
+    }
+
+    async function saveAllConfig() {
+      const btn = document.getElementById('saveAllBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/config', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(STATE)
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) throw new Error(out.error || 'Kaydedilemedi');
+        clearDirty();
+        syncSidebarHeader();
+        notify('Tüm vitrin ve kampanya ayarları kaydedildi & yayına alındı!');
+      } catch (e) {
+        notify('Hata: ' + e.message, '⚠️');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    const TAB_META = {
+      dashboard: ['Genel Bakış & Kutu Analitiği', 'Canlı ciro, kutu dönüşüm performansı ve son sipariş özetleri'],
+      orders: ['Kutu Siparişleri Yönetimi', 'Müşterilerin oluşturduğu çoklu ürün kutuları, seçilen bedenler ve şeffaf kargo fişleri'],
+      campaigns: ['Kampanya Paketleri (Çok Al Az Öde)', '2\'li, 3\'lü, 4\'lü kutu limitlerini, sabit paket fiyatlarını ve beden gruplarını yönetin'],
+      products: ['Paket Ürünleri & Çoklu Video/Görsel Galerisi', 'Her ürün için 1., 2. veya 3. sıraya video (.mp4) ve çoklu açı fotoğrafı yükleyin'],
+      heroes: ['Üst Video & Resim Hero Banner + Vitrin Carousel', 'En üstteki sinematik video/görsel banner slaytlarını ve CizgiButik stili vitrin carousel ayarlarını yönetin'],
+      upsells: ['Kasa Önü Fırsatları (Order Bump)', 'Sipariş formunda tek tıkla sepete eklenen indirimli ek ürünleri yönetin'],
+      settings: ['Alan Adı, Marka, Ödeme, Yorumlar & Pixel', 'Yeni alan adınızı, ödeme kurallarını, kayan duyuru bandını, yorumları ve reklam piksellerini ayarlayın']
+    };
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.admin-nav-btn').forEach(b => {
+        const active = b.getAttribute('data-nav') === tab;
+        b.className = 'admin-nav-btn flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ' +
+          (active ? 'bg-emerald-500 text-slate-950 shadow-sm' : 'text-slate-300 hover:bg-slate-900 hover:text-white');
+      });
+      const meta = TAB_META[tab] || TAB_META.dashboard;
+      document.getElementById('activePageHeading').textContent = meta[0];
+      document.getElementById('activePageSub').textContent = meta[1];
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      if (!STATE) return;
+      const view = document.getElementById('adminMainView');
+      if (currentTab === 'dashboard') view.innerHTML = renderDashboardHtml();
+      else if (currentTab === 'orders') view.innerHTML = renderOrdersHtml();
+      else if (currentTab === 'campaigns') view.innerHTML = renderCampaignsHtml();
+      else if (currentTab === 'products') view.innerHTML = renderProductsHtml();
+      else if (currentTab === 'heroes') view.innerHTML = renderHeroesHtml();
+      else if (currentTab === 'upsells') view.innerHTML = renderUpsellsHtml();
+      else if (currentTab === 'settings') view.innerHTML = renderSettingsHtml();
+    }
+
+    // =========================================================================
+    // 1. DASHBOARD VIEW
+    // =========================================================================
+    function renderDashboardHtml() {
+      const orders = STATE.orders || [];
+      const validOrders = orders.filter(o => o.status !== 'cancelled');
+      const totalRev = validOrders.reduce((s, o) => s + (Number(o.grandTotal) || 0), 0);
+      const aov = validOrders.length > 0 ? Math.round(totalRev / validOrders.length) : 0;
+      const totalItemsSold = validOrders.reduce((s, o) => s + ((o.items || []).length), 0);
+      const totalProducts = (STATE.campaigns || []).reduce((s, c) => s + (c.products || []).length, 0);
+
+      const codCount = validOrders.filter(o => o.paymentMethod !== 'online_card').length;
+      const onlineCount = validOrders.filter(o => o.paymentMethod === 'online_card').length;
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500">TOPLAM KUTU CİROSU</div>
+            <div class="text-2xl font-extrabold font-mono text-slate-900 mt-1.5">${formatTL(totalRev)}</div>
+            <div class="text-[11px] text-emerald-600 font-semibold mt-1">✓ ${validOrders.length} Aktif Kutu Siparişi</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500">ORTALAMA SEPET (AOV)</div>
+            <div class="text-2xl font-extrabold font-mono text-slate-900 mt-1.5">${formatTL(aov)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Toplam ${totalItemsSold} adet ürün çıkışı</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500">ÖDEME DAĞILIMI</div>
+            <div class="text-lg font-extrabold text-slate-900 mt-1.5">${codCount} Kapıda • ${onlineCount} Online</div>
+            <div class="text-[11px] text-amber-700 font-semibold mt-1">Şeffaf Kargo Aktif</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500">AKTİF VİTRİN YAPISI</div>
+            <div class="text-lg font-extrabold text-slate-900 mt-1.5">${(STATE.campaigns || []).length} Paket • ${totalProducts} Ürün</div>
+            <div class="text-[11px] text-emerald-600 font-semibold mt-1">${(STATE.heroBanners || []).length} Hero Slaytı Yayında</div>
+          </div>
+        </div>
+
+        <!-- Quick Action Shortcuts -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button onclick="switchTab('campaigns')" class="text-left bg-white hover:border-slate-400 p-5 rounded-2xl border border-slate-200 transition cursor-pointer">
+            <div class="text-base font-extrabold text-slate-900">📦 Paket Fiyat & Adet Kuralları</div>
+            <p class="text-xs text-slate-500 mt-1">3'lü, 4'lü, 2'li paket limitlerini ve sabit kampanya fiyatlarını düzenleyin.</p>
+          </button>
+          <button onclick="switchTab('products')" class="text-left bg-white hover:border-slate-400 p-5 rounded-2xl border border-slate-200 transition cursor-pointer">
+            <div class="text-base font-extrabold text-slate-900">🎬 1. / 2. / 3. Sıra Video & Resim</div>
+            <p class="text-xs text-slate-500 mt-1">Ürün detayındaki çoklu görselleri ve videoları dilediğiniz sıraya yükleyin.</p>
+          </button>
+          <button onclick="switchTab('heroes')" class="text-left bg-white hover:border-slate-400 p-5 rounded-2xl border border-slate-200 transition cursor-pointer">
+            <div class="text-base font-extrabold text-slate-900">🖼️ Hero & Banner Üstü Carousel</div>
+            <p class="text-xs text-slate-500 mt-1">Üst video/resim banner slaytlarını ve CizgiButik stili vitrin carousel'ini yönetin.</p>
+          </button>
+        </div>
+
+        <!-- Recent Orders Preview -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">Son Gelen Kutu Siparişleri</h2>
+            <button onclick="switchTab('orders')" class="text-xs font-bold text-emerald-600 hover:underline cursor-pointer">Tüm Siparişleri Yönet →</button>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${orders.slice(0, 5).map(o => `
+              <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <span class="font-mono font-bold text-slate-900">#${esc(o.id)}</span>
+                  <span class="mx-1.5 text-slate-300">•</span>
+                  <strong class="text-slate-800">${esc(o.customerName)}</strong>
+                  <span class="text-slate-500 ml-1">(${esc(o.district)}/${esc(o.city)})</span>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${esc(o.campaignTitle)} — ${(o.items || []).map(i => `${esc(i.color)} (${esc(i.size)})`).join(', ')}</div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono font-extrabold text-sm text-slate-900">${formatTL(o.grandTotal)}</span>
+                  ${renderStatusBadge(o.status)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStatusBadge(st) {
+      const map = {
+        pending: ['Yeni Sipariş', 'bg-amber-100 text-amber-800'],
+        confirmed: ['Onaylandı', 'bg-blue-100 text-blue-800'],
+        shipped: ['Şeffaf Kargoda', 'bg-purple-100 text-purple-800'],
+        delivered: ['Teslim Edildi', 'bg-emerald-100 text-emerald-800'],
+        cancelled: ['İptal', 'bg-red-100 text-red-700']
+      };
+      const [label, cls] = map[st] || map.pending;
+      return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cls}">${label}</span>`;
+    }
+
+    // =========================================================================
+    // 2. ORDERS MANAGEMENT VIEW
+    // =========================================================================
+    function renderOrdersHtml() {
+      const orders = (STATE.orders || []).filter(o => {
+        if (selectedOrderFilter !== 'all' && o.status !== selectedOrderFilter) return false;
+        if (orderSearchQuery) {
+          const q = orderSearchQuery.toLowerCase();
+          const blob = `${o.id} ${o.customerName} ${o.customerPhone} ${o.city} ${o.district}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const payLabel = { cod_cash: '💵 Kapıda Nakit', cod_card: '🏧 Kapıda Kredi Kartı', online_card: '💳 Online Kart' };
+
+      return `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${[
+              ['all', 'Tümü'],
+              ['pending', 'Yeni Bekleyen'],
+              ['confirmed', 'Onaylandı'],
+              ['shipped', 'Şeffaf Kargoda'],
+              ['delivered', 'Teslim Edildi'],
+              ['cancelled', 'İptal']
+            ].map(([val, lbl]) => `
+              <button onclick="selectedOrderFilter='${val}'; renderCurrentTab();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${selectedOrderFilter === val ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${lbl}</button>
+            `).join('')}
+          </div>
+          <input type="search" value="${esc(orderSearchQuery)}" oninput="orderSearchQuery=this.value; renderCurrentTab();" placeholder="Sipariş No, Müşteri veya Telefon ara..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs w-full sm:w-68" />
+        </div>
+
+        <div class="space-y-4">
+          ${orders.length === 0 ? `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">Bu filtrede sipariş bulunmuyor.</div>` : orders.map(o => {
+            const cleanPhone = '90' + String(o.customerPhone || '').replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
+            const waText = encodeURIComponent(`Merhaba ${o.customerName}, #${o.id} numaralı ${o.campaignTitle} (${formatTL(o.grandTotal)}) siparişiniz onaylanmıştır. Şeffaf kargo ile hazırlanmaktadır.`);
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-extrabold text-sm text-slate-900">#${esc(o.id)}</span>
+                      ${renderStatusBadge(o.status)}
+                      <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${payLabel[o.paymentMethod] || o.paymentMethod}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1">${new Date(o.createdAt).toLocaleString('tr-TR')} • Paket: <strong class="text-slate-700">${esc(o.campaignTitle)}</strong></div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select onchange="updateOrderStatus('${esc(o.id)}', this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50 cursor-pointer">
+                      <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Durum: Yeni Sipariş</option>
+                      <option value="confirmed" ${o.status === 'confirmed' ? 'selected' : ''}>Durum: Onaylandı</option>
+                      <option value="shipped" ${o.status === 'shipped' ? 'selected' : ''}>Durum: Şeffaf Kargoda</option>
+                      <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Durum: Teslim Edildi</option>
+                      <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Durum: İptal Edildi</option>
+                    </select>
+                    <a href="https://wa.me/${cleanPhone}?text=${waText}" target="_blank" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">💬 WhatsApp Teyit</a>
+                    <button onclick="openPrintSlip('${esc(o.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">🖨️ Kargo Fişi</button>
+                    <button onclick="deleteOrder('${esc(o.id)}')" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold cursor-pointer">Sil</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <!-- Chosen Bundle Items -->
+                  <div class="lg:col-span-7 space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase text-slate-500">Seçilen Kutu İçeriği (${(o.items || []).length} Adet)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      ${(o.items || []).map((it, idx) => `
+                        <div class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                          ${it.img ? `<img src="${esc(it.img)}" class="w-10 h-12 rounded-lg object-cover shrink-0" />` : ''}
+                          <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 truncate">${idx + 1}. ${esc(it.title)}</div>
+                            <div class="text-[11px] text-slate-600">Renk: <strong>${esc(it.color)}</strong> • <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">${esc(it.size)}</span></div>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                    ${(o.upsells && o.upsells.length > 0) ? `
+                      <div class="pt-1">
+                        <span class="text-[11px] font-bold text-amber-700">🎁 Kasa Önü Ek Ürünler:</span>
+                        <span class="text-xs text-slate-700 ml-1">${o.upsells.map(u => `${esc(u.title)} (+${formatTL(u.price)})`).join(', ')}</span>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <!-- Customer & Pricing -->
+                  <div class="lg:col-span-5 bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 flex flex-col justify-between space-y-2 text-xs">
+                    <div class="space-y-1">
+                      <div><span class="text-slate-500">Alıcı:</span> <strong class="text-slate-900">${esc(o.customerName)}</strong></div>
+                      <div><span class="text-slate-500">Telefon:</span> <strong class="font-mono text-slate-900">+90 ${esc(o.customerPhone)}</strong></div>
+                      <div><span class="text-slate-500">İl / İlçe:</span> <strong>${esc(o.district)} / ${esc(o.city)}</strong></div>
+                      <div><span class="text-slate-500">Açık Adres:</span> <span class="text-slate-800">${esc(o.address)}</span></div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 flex items-baseline justify-between">
+                      <span class="text-slate-500 font-semibold">Tahsil Edilecek Toplam:</span>
+                      <span class="text-lg font-extrabold font-mono text-emerald-700">${formatTL(o.grandTotal)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      const res = await fetch('/api/admin/orders/' + encodeURIComponent(orderId), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      if (res.ok) {
+        const target = (STATE.orders || []).find(o => o.id === orderId);
+        if (target) target.status = status;
+        renderCurrentTab();
+        notify(`Sipariş #${orderId} durumu güncellendi`);
+      }
+    }
+
+    async function deleteOrder(orderId) {
+      if (!confirm(`#${orderId} numaralı siparişi silmek istediğinize emin misiniz?`)) return;
+      const res = await fetch('/api/admin/orders/' + encodeURIComponent(orderId), { method: 'DELETE' });
+      if (res.ok) {
+        STATE.orders = (STATE.orders || []).filter(o => o.id !== orderId);
+        syncSidebarHeader();
+        renderCurrentTab();
+        notify('Sipariş silindi', '↺');
+      }
+    }
+
+    function openPrintSlip(orderId) {
+      const o = (STATE.orders || []).find(x => x.id === orderId);
+      if (!o) return;
+      const payLabel = { cod_cash: 'KAPIDA NAKİT TAHSİLAT', cod_card: 'KAPIDA KREDİ KARTI (POS)', online_card: 'ONLINE ÖDENDİ (TAHSİLAT YOK)' };
+      document.getElementById('printSlipBody').innerHTML = `
+        <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-center">
+          <div>
+            <div class="font-extrabold text-base">${esc(STATE.siteSettings?.brandName || 'ATELIER BOX')}</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider">ŞEFFAF KARGO PAKETLEME & TESLİMAT FİŞİ</div>
+          </div>
+          <div class="font-mono font-extrabold text-sm">#${esc(o.id)}</div>
+        </div>
+        <div class="space-y-1 py-2 border-b border-slate-300">
+          <div><strong>ALICI:</strong> ${esc(o.customerName)}</div>
+          <div><strong>TEL:</strong> +90 ${esc(o.customerPhone)}</div>
+          <div><strong>İLÇE / İL:</strong> ${esc(o.district)} / ${esc(o.city)}</div>
+          <div><strong>ADRES:</strong> ${esc(o.address)}</div>
+        </div>
+        <div class="py-2 border-b border-slate-300 space-y-1">
+          <div class="font-extrabold">${esc(o.campaignTitle)} (${(o.items || []).length} Ürün):</div>
+          ${(o.items || []).map((it, i) => `<div class="flex justify-between"><span>${i + 1}. ${esc(it.title)} (${esc(it.color)})</span><strong class="font-mono">BEDEN: ${esc(it.size)}</strong></div>`).join('')}
+          ${(o.upsells || []).map(u => `<div class="flex justify-between text-slate-700"><span>+ EK: ${esc(u.title)}</span><strong class="font-mono">${formatTL(u.price)}</strong></div>`).join('')}
+        </div>
+        <div class="pt-1 flex justify-between items-center text-sm font-extrabold">
+          <span>${payLabel[o.paymentMethod] || o.paymentMethod}</span>
+          <span class="font-mono text-base">${formatTL(o.grandTotal)}</span>
+        </div>
+      `;
+      const m = document.getElementById('printSlipModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closePrintModal() {
+      const m = document.getElementById('printSlipModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 3. CAMPAIGN PACKAGES MANAGEMENT VIEW
+    // =========================================================================
+    function renderCampaignsHtml() {
+      const camps = STATE.campaigns || [];
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">Çoklu Kutu Kampanya Paketleri (${camps.length} Paket)</div>
+            <p class="text-xs text-slate-500">Önyüzde müşterinin seçtiği "4 Adet 899 ₺", "3 Adet 999 ₺" gibi sabit fiyatlı kutu kuralları. Seçim adedi dolduğunda diğer ürünler otomatik pasifleşir.</p>
+          </div>
+          <button onclick="addNewCampaignPack()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
+            + Yeni Kampanya Paketi Ekle
+          </button>
+        </div>
+
+        <div class="space-y-5">
+          ${camps.map((c, idx) => {
+            const unitCost = (Number(c.bundlePrice) || 0) / (Number(c.requiredQty) || 1);
+            const normalBox = (Number(c.singleRegularPrice) || 0) * (Number(c.requiredQty) || 1);
+            const saveAmt = Math.max(0, normalBox - (Number(c.bundlePrice) || 0));
+            return `
+              <div class="bg-white rounded-2xl border-2 ${c.active !== false ? 'border-slate-200' : 'border-slate-200 opacity-60'} p-5 sm:p-6 space-y-4 shadow-2xs">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+                    <div>
+                      <div class="font-extrabold text-sm text-slate-900">${esc(c.tabTitle)} — <span class="text-emerald-600 font-mono">${formatTL(c.bundlePrice)}</span></div>
+                      <div class="text-[11px] text-slate-500">Birim Maliyet: <strong>${formatTL(unitCost)}/adet</strong> • Müşteri Kazancı: <strong>${formatTL(saveAmt)}</strong> • ${(c.products || []).length} Ürün Kayıtlı</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer mr-2">
+                      <input type="checkbox" ${c.active !== false ? 'checked' : ''} onchange="STATE.campaigns[${idx}].active=this.checked; markDirty(); renderCurrentTab();" class="w-4 h-4 accent-emerald-600" />
+                      <span>Yayında</span>
+                    </label>
+                    ${idx > 0 ? `<button onclick="moveArrayItem(STATE.campaigns, ${idx}, ${idx - 1})" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">↑</button>` : ''}
+                    ${idx < camps.length - 1 ? `<button onclick="moveArrayItem(STATE.campaigns, ${idx}, ${idx + 1})" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">↓</button>` : ''}
+                    <button onclick="selectedAdminCampIdx=${idx}; switchTab('products');" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer">👗 Ürünlerini Yönet (${(c.products || []).length})</button>
+                    <button onclick="deleteCampaignPack(${idx})" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold cursor-pointer">Sil</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Sekme Başlığı (Örn: 3 ADET HIRKA)</label>
+                    <input type="text" value="${esc(c.tabTitle)}" oninput="STATE.campaigns[${idx}].tabTitle=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Kutu Tam Adı</label>
+                    <input type="text" value="${esc(c.packName)}" oninput="STATE.campaigns[${idx}].packName=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Üst Rozet (Badge)</label>
+                    <input type="text" value="${esc(c.badge)}" oninput="STATE.campaigns[${idx}].badge=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Sekme Alt Notu</label>
+                    <input type="text" value="${esc(c.tabSub)}" oninput="STATE.campaigns[${idx}].tabSub=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+
+                  <div class="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200">
+                    <label class="block font-extrabold text-emerald-900 mb-1">Zorunlu Seçim Adedi (Kutu Limiti)</label>
+                    <input type="number" min="1" max="12" value="${Number(c.requiredQty) || 3}" oninput="STATE.campaigns[${idx}].requiredQty=Math.max(1,parseInt(this.value)||1); markDirty();" class="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white font-mono font-extrabold text-slate-900" />
+                  </div>
+                  <div class="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200">
+                    <label class="block font-extrabold text-emerald-900 mb-1">Sabit Kutu Paket Fiyatı (₺)</label>
+                    <input type="number" min="1" value="${Number(c.bundlePrice) || 899}" oninput="STATE.campaigns[${idx}].bundlePrice=Number(this.value)||0; markDirty();" class="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white font-mono font-extrabold text-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">1 Ürünün Tekil Normal Fiyatı (₺)</label>
+                    <input type="number" min="1" value="${Number(c.singleRegularPrice) || 699}" oninput="STATE.campaigns[${idx}].singleRegularPrice=Number(this.value)||0; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Kapıda Ödeme Hizmet Bedeli (₺)</label>
+                    <input type="number" min="0" value="${Number(c.codFee) || 0}" oninput="STATE.campaigns[${idx}].codFee=Number(this.value)||0; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="block font-bold text-slate-700 mb-1">Beden Seçenekleri (Virgülle ayırın: S, M, L, XL veya 36, 38, 40)</label>
+                    <input type="text" value="${esc((c.sizes || []).join(', '))}" onchange="STATE.campaigns[${idx}].sizes=this.value.split(',').map(x=>x.trim()).filter(Boolean); markDirty(); renderCurrentTab();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Banner Ana Başlık (1. Satır)</label>
+                    <input type="text" value="${esc(c.heroMain)}" oninput="STATE.campaigns[${idx}].heroMain=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Banner İtalik Vurgu (2. Satır)</label>
+                    <input type="text" value="${esc(c.heroAccent)}" oninput="STATE.campaigns[${idx}].heroAccent=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+
+                  <div class="sm:col-span-3">
+                    <label class="block font-bold text-slate-700 mb-1">Banner Kampanya Açıklaması</label>
+                    <input type="text" value="${esc(c.heroDesc)}" oninput="STATE.campaigns[${idx}].heroDesc=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Son 24 Saat Satış Sayacı</label>
+                    <input type="number" value="${Number(c.soldLast24h) || 150}" oninput="STATE.campaigns[${idx}].soldLast24h=Number(this.value)||0; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function addNewCampaignPack() {
+      const id = 'paket-' + Date.now().toString(36);
+      STATE.campaigns.push({
+        id,
+        active: true,
+        badge: 'YENİ KAMPANYA',
+        tabTitle: '3 ADET YENİ PAKET',
+        tabSub: 'Adet Sadece 299,66 ₺',
+        heroMain: 'İstediğin 3 Adet Ürünü Seç,',
+        heroAccent: 'Tek Kutuda Sadece 899 ₺ Öde.',
+        heroDesc: 'Dilediğiniz renk ve bedenleri karıştırarak 3\'lü kutunuzu oluşturun.',
+        packName: '3\'lü Avantaj Kutusu',
+        requiredQty: 3,
+        bundlePrice: 899,
+        singleRegularPrice: 699,
+        codFee: 69,
+        soldLast24h: 120,
+        sizes: ['S', 'M', 'L', 'XL'],
+        products: []
+      });
+      markDirty();
+      renderCurrentTab();
+      notify('Yeni kampanya paketi eklendi — ürünlerini ekleyip kaydedebilirsiniz');
+    }
+
+    function deleteCampaignPack(idx) {
+      if (STATE.campaigns.length <= 1) { notify('En az 1 kampanya paketi kalmalıdır', '⚠️'); return; }
+      if (!confirm('Bu kampanya paketini ve içindeki ürünleri silmek istediğinize emin misiniz?')) return;
+      STATE.campaigns.splice(idx, 1);
+      if (selectedAdminCampIdx >= STATE.campaigns.length) selectedAdminCampIdx = 0;
+      markDirty();
+      renderCurrentTab();
+    }
+
+    function moveArrayItem(arr, from, to) {
+      if (to < 0 || to >= arr.length) return;
+      const [m] = arr.splice(from, 1);
+      arr.splice(to, 0, m);
+      markDirty();
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 4. PRODUCTS & 1st / 2nd / 3rd SLOT VIDEO + MULTI-IMAGE GALLERY VIEW
+    // =========================================================================
+    function renderProductsHtml() {
+      const camps = STATE.campaigns || [];
+      if (camps.length === 0) return `<div class="bg-white p-8 rounded-2xl">Önce bir kampanya paketi oluşturun.</div>`;
+      if (selectedAdminCampIdx >= camps.length) selectedAdminCampIdx = 0;
+      const camp = camps[selectedAdminCampIdx];
+      const prods = camp.products || [];
+
+      return `
+        <!-- Campaign Selector Pills -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            ${camps.map((c, i) => `
+              <button onclick="selectedAdminCampIdx=${i}; renderCurrentTab();" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${i === selectedAdminCampIdx ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                ${esc(c.tabTitle)} (${(c.products || []).length})
+              </button>
+            `).join('')}
+          </div>
+          <button onclick="addNewProductToActiveCamp()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+            + "${esc(camp.tabTitle)}" Paketine Ürün Ekle
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          ${prods.length === 0 ? `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-xs text-slate-500">Bu pakette henüz ürün yok. Sağ üstteki butonla ilk ürünü ekleyin.</div>` : prods.map((p, pIdx) => {
+            const mediaList = Array.isArray(p.media) ? p.media : (p.img ? [{ type: 'image', url: p.img }] : []);
+            p.media = mediaList;
+            const slotPref = prodUploadSlotPref[p.id] ?? 0;
+
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-6 h-6 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold flex items-center justify-center">${pIdx + 1}</span>
+                    <strong class="text-sm font-extrabold text-slate-900">${esc(p.title)}</strong>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">Renk: ${esc(p.color)}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer mr-2">
+                      <input type="checkbox" ${p.active !== false ? 'checked' : ''} onchange="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].active=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+                      <span>Stokta / Aktif</span>
+                    </label>
+                    ${pIdx > 0 ? `<button onclick="moveArrayItem(STATE.campaigns[${selectedAdminCampIdx}].products, ${pIdx}, ${pIdx - 1})" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold cursor-pointer">↑</button>` : ''}
+                    ${pIdx < prods.length - 1 ? `<button onclick="moveArrayItem(STATE.campaigns[${selectedAdminCampIdx}].products, ${pIdx}, ${pIdx + 1})" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold cursor-pointer">↓</button>` : ''}
+                    <button onclick="deleteProductFromCamp(${pIdx})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold cursor-pointer">Sil</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Ürün Adı</label>
+                    <input type="text" value="${esc(p.title)}" oninput="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].title=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Renk Adı (Kutu Yuvasında Görünür)</label>
+                    <input type="text" value="${esc(p.color)}" oninput="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].color=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Kart Üst Rozeti (Örn: ÇOK SATAN)</label>
+                    <input type="text" value="${esc(p.tag)}" oninput="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].tag=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block font-bold text-slate-700 mb-1">Ürün Detay Açıklaması (Kumaş, Kalıp Bilgisi)</label>
+                    <input type="text" value="${esc(p.desc)}" oninput="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].desc=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                </div>
+
+                <!-- MULTI-MEDIA GALLERY & 1st / 2nd / 3rd VIDEO SLOT MANAGER -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/90 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-900">🎬 Çoklu Görsel & Video Galerisi (${mediaList.length} Medya — 1., 2., 3. Sıra Kontrolü)</div>
+                      <p class="text-[11px] text-slate-500">Videoyu veya resmi yüklerken hangi sırada çıkacağını seçebilir, mevcut medyaları oklarla sıralayabilirsiniz.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                      <select onchange="prodUploadSlotPref['${esc(p.id)}']=parseInt(this.value,10);" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                        <option value="0" ${slotPref === 0 ? 'selected' : ''}>Yükleme Yeri: 1. Sıra (Kapak)</option>
+                        <option value="1" ${slotPref === 1 ? 'selected' : ''}>Yükleme Yeri: 2. Sıra</option>
+                        <option value="2" ${slotPref === 2 ? 'selected' : ''}>Yükleme Yeri: 3. Sıra</option>
+                        <option value="-1" ${slotPref === -1 ? 'selected' : ''}>Yükleme Yeri: Sona Ekle</option>
+                      </select>
+
+                      <label class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                        <input type="file" accept="video/*,image/*" multiple onchange="uploadProductMediaFiles(event, ${pIdx})" class="hidden" />
+                        <span>📤 Video / Çoklu Resim Yükle</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- URL Quick Add -->
+                  <div class="flex items-center gap-2">
+                    <input type="url" id="prodUrlInp-${pIdx}" placeholder="veya Video (.mp4) / Görsel URL yapıştırıp seçili sıraya ekleyin..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs" />
+                    <button onclick="addProductMediaByUrl(${pIdx})" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">URL Ekle</button>
+                  </div>
+
+                  <!-- Visual Media Cards Strip -->
+                  <div class="flex items-stretch gap-3 overflow-x-auto thin-scroll pb-1">
+                    ${mediaList.map((m, mIdx) => `
+                      <div class="w-32 shrink-0 bg-white rounded-xl border ${mIdx === 0 ? 'border-emerald-500 ring-2 ring-emerald-500/15' : 'border-slate-200'} p-1.5 flex flex-col justify-between">
+                        <div class="relative aspect-[3/4] rounded-lg overflow-hidden bg-slate-900">
+                          ${m.type === 'video'
+                            ? `<video src="${esc(m.url)}" ${m.poster ? `poster="${esc(m.poster)}"` : ''} muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()" class="w-full h-full object-cover"></video>`
+                            : `<img src="${esc(m.url)}" class="w-full h-full object-cover" />`
+                          }
+                          <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white font-mono text-[10px] font-bold">${mIdx + 1}. Sıra</span>
+                          ${m.type === 'video' ? `<span class="absolute bottom-1 inset-x-1 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold text-center">▶ VİDEO</span>` : ''}
+                        </div>
+                        <div class="flex items-center justify-between gap-1 mt-1.5 pt-1 border-t border-slate-100">
+                          <div class="flex items-center gap-0.5">
+                            ${mIdx > 0 ? `<button onclick="moveProductMedia(${pIdx}, ${mIdx}, ${mIdx - 1})" title="Sola Taşı" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold cursor-pointer">◀</button>` : ''}
+                            ${mIdx < mediaList.length - 1 ? `<button onclick="moveProductMedia(${pIdx}, ${mIdx}, ${mIdx + 1})" title="Sağa Taşı" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold cursor-pointer">▶</button>` : ''}
+                            ${mIdx !== 0 ? `<button onclick="moveProductMedia(${pIdx}, ${mIdx}, 0)" title="1. Sıra (Kapak) Yap" class="px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[9px] font-extrabold cursor-pointer">1.Yap</button>` : ''}
+                          </div>
+                          <button onclick="removeProductMedia(${pIdx}, ${mIdx})" title="Medyayı Sil" class="px-1.5 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold cursor-pointer">✕</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function syncMainProductImg(prod) {
+      if (!prod.media || prod.media.length === 0) return;
+      const firstImg = prod.media.find(m => m.type === 'image');
+      prod.img = prod.media[0].type === 'image' ? prod.media[0].url : (prod.media[0].poster || (firstImg ? firstImg.url : prod.img));
+    }
+
+    async function uploadProductMediaFiles(event, pIdx) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+      const prod = STATE.campaigns[selectedAdminCampIdx].products[pIdx];
+      const slotPref = prodUploadSlotPref[prod.id] ?? 0;
+      notify(`${files.length} dosya sunucuya yükleniyor...`, '⏳');
+
+      try {
+        const uploaded = [];
+        for (const f of files) {
+          const res = await uploadFileToServer(f);
+          uploaded.push({ type: res.type, url: res.url, poster: res.type === 'video' ? (prod.img || '') : undefined, label: res.fileName });
+        }
+        if (!Array.isArray(prod.media)) prod.media = [];
+        const pos = slotPref === -1 ? prod.media.length : Math.min(slotPref, prod.media.length);
+        prod.media.splice(pos, 0, ...uploaded);
+        syncMainProductImg(prod);
+        markDirty();
+        renderCurrentTab();
+        notify(`${uploaded.length} medya yüklendi! "Kaydet & Yayınla" ile vitrine yansıtın.`);
+      } catch (e) {
+        notify('Yükleme hatası: ' + e.message, '⚠️');
+      }
+    }
+
+    function addProductMediaByUrl(pIdx) {
+      const inp = document.getElementById('prodUrlInp-' + pIdx);
+      const raw = (inp.value || '').trim();
+      if (!raw) return;
+      const prod = STATE.campaigns[selectedAdminCampIdx].products[pIdx];
+      const slotPref = prodUploadSlotPref[prod.id] ?? 0;
+      const isVid = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(raw);
+      if (!Array.isArray(prod.media)) prod.media = [];
+      const pos = slotPref === -1 ? prod.media.length : Math.min(slotPref, prod.media.length);
+      prod.media.splice(pos, 0, { type: isVid ? 'video' : 'image', url: raw, poster: isVid ? (prod.img || '') : undefined });
+      syncMainProductImg(prod);
+      markDirty();
+      renderCurrentTab();
+      notify('Medya eklendi');
+    }
+
+    function moveProductMedia(pIdx, fromIdx, toIdx) {
+      const prod = STATE.campaigns[selectedAdminCampIdx].products[pIdx];
+      if (!prod?.media || toIdx < 0 || toIdx >= prod.media.length) return;
+      const [m] = prod.media.splice(fromIdx, 1);
+      prod.media.splice(toIdx, 0, m);
+      syncMainProductImg(prod);
+      markDirty();
+      renderCurrentTab();
+    }
+
+    function removeProductMedia(pIdx, mIdx) {
+      const prod = STATE.campaigns[selectedAdminCampIdx].products[pIdx];
+      if (!prod?.media || prod.media.length <= 1) { notify('Üründe en az 1 görsel/video kalmalıdır', '⚠️'); return; }
+      prod.media.splice(mIdx, 1);
+      syncMainProductImg(prod);
+      markDirty();
+      renderCurrentTab();
+    }
+
+    function addNewProductToActiveCamp() {
+      const camp = STATE.campaigns[selectedAdminCampIdx];
+      const id = 'prd-' + Date.now().toString(36);
+      const sampleImg = 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=720&q=80';
+      camp.products.unshift({
+        id,
+        active: true,
+        title: 'Yeni Sezon Ürün Modeli',
+        color: 'Ekru',
+        tag: 'YENİ MODEL',
+        img: sampleImg,
+        desc: '1. sınıf dokuma kalitesi, şeffaf kargo güvencesiyle.',
+        media: [{ type: 'image', url: sampleImg, label: 'Ön Görünüm' }]
+      });
+      markDirty();
+      renderCurrentTab();
+      notify('Yeni ürün eklendi — görsel/videolarını düzenleyebilirsiniz');
+    }
+
+    function deleteProductFromCamp(pIdx) {
+      if (!confirm('Bu ürünü paketten silmek istediğinize emin misiniz?')) return;
+      STATE.campaigns[selectedAdminCampIdx].products.splice(pIdx, 1);
+      markDirty();
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 5. HERO BANNERS & CIZGIBUTIK CAROUSEL MANAGEMENT VIEW
+    // =========================================================================
+    function renderHeroesHtml() {
+      const s = STATE.siteSettings || {};
+      const heroes = STATE.heroBanners || [];
+      const camps = STATE.campaigns || [];
+
+      return `
+        <!-- Visibility & Banner-Overlay Carousel Settings -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="text-sm font-extrabold text-slate-900">Vitrin Üstü Görünüm & CizgiButik Stili Banner Carousel Ayarları</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <div>
+                <div class="font-bold text-slate-900">Üst Video & Resim Hero Slider</div>
+                <div class="text-[11px] text-slate-500">En üstteki tam genişlik sinematik vitrin</div>
+              </div>
+              <input type="checkbox" ${s.showTopHeroBanner !== false ? 'checked' : ''} onchange="STATE.siteSettings.showTopHeroBanner=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+            </label>
+
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <div>
+                <div class="font-bold text-slate-900">Banner Üstü Ürün Carousel</div>
+                <div class="text-[11px] text-slate-500">Paket seçildikçe değişen kaydırmalı ürün kartları</div>
+              </div>
+              <input type="checkbox" ${s.showBannerOverlayCarousel !== false ? 'checked' : ''} onchange="STATE.siteSettings.showBannerOverlayCarousel=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+            </label>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Carousel Kart Altı Şerit Yazısı</label>
+              <input type="text" value="${esc(s.shippingStripLabel || 'ŞEFFAF & HIZLI KARGO')}" oninput="STATE.siteSettings.shippingStripLabel=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Slides Header -->
+        <div class="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">Üst Video & Görsel Hero Banner Slaytları (${heroes.length} Slayt)</div>
+            <p class="text-xs text-slate-500">MP4/MOV video veya yüksek çözünürlüklü görsel yükleyip 1., 2., 3. sıraya dizebilirsiniz.</p>
+          </div>
+          <button onclick="addNewHeroSlide()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
+            + Yeni Hero Slaytı Ekle
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          ${heroes.map((h, idx) => `
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-4 space-y-2">
+                <div class="relative aspect-[16/10] rounded-xl overflow-hidden bg-slate-900">
+                  ${h.type === 'video'
+                    ? `<video src="${esc(h.url)}" ${h.poster ? `poster="${esc(h.poster)}"` : ''} autoplay muted loop playsinline class="w-full h-full object-cover"></video>`
+                    : `<img src="${esc(h.url)}" class="w-full h-full object-cover" />`
+                  }
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white font-mono text-[10px] font-bold">${idx + 1}. Sıra • ${h.type === 'video' ? '▶ VİDEO' : '🖼️ RESİM'}</span>
+                </div>
+                <label class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                  <input type="file" accept="video/*,image/*" onchange="uploadHeroSlideMedia(event, ${idx})" class="hidden" />
+                  <span>📤 Video (.mp4) veya Görsel Yükle</span>
+                </label>
+              </div>
+
+              <div class="lg:col-span-8 space-y-3 text-xs">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer">
+                    <input type="checkbox" ${h.active !== false ? 'checked' : ''} onchange="STATE.heroBanners[${idx}].active=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+                    <span>Slayt Aktif</span>
+                  </label>
+                  <div class="flex items-center gap-1.5">
+                    ${idx > 0 ? `<button onclick="moveArrayItem(STATE.heroBanners, ${idx}, ${idx - 1})" class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">↑ Yukarı</button>` : ''}
+                    ${idx < heroes.length - 1 ? `<button onclick="moveArrayItem(STATE.heroBanners, ${idx}, ${idx + 1})" class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">↓ Aşağı</button>` : ''}
+                    <button onclick="deleteHeroSlide(${idx})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 font-bold cursor-pointer">Sil</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Medya Tipi & URL</label>
+                    <div class="flex gap-1.5">
+                      <select onchange="STATE.heroBanners[${idx}].type=this.value; markDirty(); renderCurrentTab();" class="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold">
+                        <option value="video" ${h.type === 'video' ? 'selected' : ''}>Video</option>
+                        <option value="image" ${h.type === 'image' ? 'selected' : ''}>Resim</option>
+                      </select>
+                      <input type="text" value="${esc(h.url)}" onchange="STATE.heroBanners[${idx}].url=this.value; markDirty(); renderCurrentTab();" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 font-mono text-[11px]" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Üst Küçük Etiket</label>
+                    <input type="text" value="${esc(h.tag)}" oninput="STATE.heroBanners[${idx}].tag=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Ana Başlık</label>
+                    <input type="text" value="${esc(h.title)}" oninput="STATE.heroBanners[${idx}].title=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">İtalik Vurgulu Başlık Devamı</label>
+                    <input type="text" value="${esc(h.titleItalic)}" oninput="STATE.heroBanners[${idx}].titleItalic=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block font-bold text-slate-700 mb-1">Alt Açıklama</label>
+                    <input type="text" value="${esc(h.desc)}" oninput="STATE.heroBanners[${idx}].desc=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Buton Yazısı</label>
+                    <input type="text" value="${esc(h.ctaText)}" oninput="STATE.heroBanners[${idx}].ctaText=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Butona Tıklanınca Seçilecek Paket</label>
+                    <select onchange="STATE.heroBanners[${idx}].targetCampaignId=this.value; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                      ${camps.map(c => `<option value="${esc(c.id)}" ${h.targetCampaignId === c.id ? 'selected' : ''}>${esc(c.tabTitle)}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function uploadHeroSlideMedia(event, idx) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      notify('Hero medyası yükleniyor...', '⏳');
+      try {
+        const res = await uploadFileToServer(file);
+        STATE.heroBanners[idx].type = res.type;
+        STATE.heroBanners[idx].url = res.url;
+        markDirty();
+        renderCurrentTab();
+        notify('Hero medyası yüklendi! Kaydet butonuna basarak yayınlayın.');
+      } catch (e) { notify(e.message, '⚠️'); }
+    }
+
+    function addNewHeroSlide() {
+      STATE.heroBanners.unshift({
+        id: 'hb-' + Date.now().toString(36),
+        active: true,
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85',
+        poster: '',
+        tag: 'YENİ SEZON KAMPANYASI',
+        title: 'Kendi Kombin Kutunu Oluştur,',
+        titleItalic: 'Toptan Fiyatına Al.',
+        desc: 'Şeffaf kargo ve kapıda ödeme kolaylığıyla dilediğiniz modelleri tek kutuda birleştirin.',
+        ctaText: 'Hemen İncele',
+        targetCampaignId: STATE.campaigns?.[0]?.id || ''
+      });
+      markDirty();
+      renderCurrentTab();
+    }
+
+    function deleteHeroSlide(idx) {
+      if (STATE.heroBanners.length <= 1) { notify('En az 1 Hero slaytı bulunmalıdır', '⚠️'); return; }
+      STATE.heroBanners.splice(idx, 1);
+      markDirty();
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 6. ORDER-BUMP UPSELLS VIEW
+    // =========================================================================
+    function renderUpsellsHtml() {
+      const list = STATE.upsells || [];
+      return `
+        <div class="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">Kasa Önü Tek Tıkla Ek Fırsatlar (${list.length} Ürün)</div>
+            <p class="text-xs text-slate-500">Sipariş formunun solunda kutu tutarına ek olarak sepet ortalamasını büyüten tek tıkla eklenebilir ürünler.</p>
+          </div>
+          <button onclick="STATE.upsells.push({id:'up-'+Date.now(),active:true,title:'Yeni Kasa Önü Fırsatı',desc:'Kutu siparişine özel indirimli fiyat',price:99,oldPrice:199,img:''}); markDirty(); renderCurrentTab();" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">
+            + Kasa Önü Ürünü Ekle
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          ${list.map((u, idx) => `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-4 items-center text-xs">
+              <div class="md:col-span-2 flex flex-col items-center gap-2">
+                ${u.img ? `<img src="${esc(u.img)}" class="w-16 h-16 rounded-xl object-cover border border-slate-200" />` : `<div class="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center text-lg">🎁</div>`}
+                <label class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold cursor-pointer">
+                  <input type="file" accept="image/*" onchange="uploadUpsellImg(event, ${idx})" class="hidden" />
+                  Görsel Seç
+                </label>
+              </div>
+              <div class="md:col-span-5 space-y-2">
+                <input type="text" value="${esc(u.title)}" oninput="STATE.upsells[${idx}].title=this.value; markDirty();" placeholder="Ürün Başlığı" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+                <input type="text" value="${esc(u.desc)}" oninput="STATE.upsells[${idx}].desc=this.value; markDirty();" placeholder="Kısa Açıklama" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div class="md:col-span-3 grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Kampanya Fiyatı (₺)</label>
+                  <input type="number" value="${Number(u.price) || 0}" oninput="STATE.upsells[${idx}].price=Number(this.value)||0; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Üstü Çizili Fiyat (₺)</label>
+                  <input type="number" value="${Number(u.oldPrice) || 0}" oninput="STATE.upsells[${idx}].oldPrice=Number(this.value)||0; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+                </div>
+              </div>
+              <div class="md:col-span-2 flex items-center justify-end gap-2">
+                <label class="inline-flex items-center gap-1 font-bold cursor-pointer">
+                  <input type="checkbox" ${u.active !== false ? 'checked' : ''} onchange="STATE.upsells[${idx}].active=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+                  <span>Aktif</span>
+                </label>
+                <button onclick="STATE.upsells.splice(${idx},1); markDirty(); renderCurrentTab();" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 font-bold cursor-pointer">Sil</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function uploadUpsellImg(event, idx) {
+      const f = event.target.files?.[0];
+      if (!f) return;
+      const res = await uploadFileToServer(f);
+      STATE.upsells[idx].img = res.url;
+      markDirty();
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 7. DOMAIN, BRAND, PAYMENT, REVIEWS, FAQ & PIXELS SETTINGS VIEW
+    // =========================================================================
+    function renderSettingsHtml() {
+      const s = STATE.siteSettings || (STATE.siteSettings = {});
+      const pr = s.paymentRules || (s.paymentRules = {});
+      const px = s.pixels || (s.pixels = {});
+
+      return `
+        <!-- Domain & Brand Identity -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">🌐 Alan Adı (Domain) & Marka Kimliği</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Yeni Alan Adınız (Domain)</label>
+              <input type="text" value="${esc(s.domain)}" oninput="STATE.siteSettings.domain=this.value; markDirty();" placeholder="ornekbutik.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Marka / Mağaza Adı</label>
+              <input type="text" value="${esc(s.brandName)}" oninput="STATE.siteSettings.brandName=this.value; markDirty();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Header Yan Rozeti</label>
+              <input type="text" value="${esc(s.brandBadge)}" oninput="STATE.siteSettings.brandBadge=this.value; markDirty();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Marka Alt Sloganı</label>
+              <input type="text" value="${esc(s.brandSlogan)}" oninput="STATE.siteSettings.brandSlogan=this.value; markDirty();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Geri Sayım Sayacı (Dakika)</label>
+              <input type="number" value="${Number(s.countdownMinutes) || 180}" oninput="STATE.siteSettings.countdownMinutes=Number(this.value)||180; markDirty();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Üst Kayan Duyuru Bandı Maddeleri (Her satıra 1 duyuru yazın)</label>
+            <textarea rows="3" oninput="STATE.siteSettings.announcements=this.value.split('\\n').map(x=>x.trim()).filter(Boolean); markDirty();" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">${esc((s.announcements || []).join('\n'))}</textarea>
+          </div>
+        </div>
+
+        <!-- Payment & Checkout Rules -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">💳 Ödeme Yöntemleri & İndirim Kuralları</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-bold">💵 Kapıda Nakit Ödeme Aktif</span>
+              <input type="checkbox" ${pr.enableCodCash !== false ? 'checked' : ''} onchange="STATE.siteSettings.paymentRules.enableCodCash=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+            </label>
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-bold">🏧 Kapıda Kredi Kartı Aktif</span>
+              <input type="checkbox" ${pr.enableCodCard !== false ? 'checked' : ''} onchange="STATE.siteSettings.paymentRules.enableCodCard=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+            </label>
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-bold">💳 Online Kredi Kartı Aktif</span>
+              <input type="checkbox" ${pr.enableOnlineCard !== false ? 'checked' : ''} onchange="STATE.siteSettings.paymentRules.enableOnlineCard=this.checked; markDirty();" class="w-4 h-4 accent-emerald-600" />
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Online Kart Ekstra İndirim Oranı (%)</label>
+              <input type="number" min="0" max="50" value="${Number(pr.onlineCardDiscountPct) ?? 5}" oninput="STATE.siteSettings.paymentRules.onlineCardDiscountPct=Number(this.value)||0; markDirty();" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">WhatsApp Destek / Sipariş Numarası</label>
+              <input type="text" value="${esc(s.whatsappNumber)}" oninput="STATE.siteSettings.whatsappNumber=this.value; markDirty();" placeholder="905550000000" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Marketing Pixels -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">📈 Reklam & Dönüşüm Pikselleri (Meta, TikTok, GA4)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Meta (Facebook) Pixel ID</label>
+              <input type="text" value="${esc(px.metaPixelId)}" oninput="STATE.siteSettings.pixels.metaPixelId=this.value; markDirty();" placeholder="Örn: 1234567890123" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">TikTok Pixel ID</label>
+              <input type="text" value="${esc(px.tiktokPixelId)}" oninput="STATE.siteSettings.pixels.tiktokPixelId=this.value; markDirty();" placeholder="Örn: C9ABCDEF..." class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Google Analytics (GA4)</label>
+              <input type="text" value="${esc(px.ga4Id)}" oninput="STATE.siteSettings.pixels.ga4Id=this.value; markDirty();" placeholder="G-XXXXXXXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Google Tag Manager</label>
+              <input type="text" value="${esc(px.gtmId)}" oninput="STATE.siteSettings.pixels.gtmId=this.value; markDirty();" placeholder="GTM-XXXXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer Reviews & FAQs -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">⭐ Müşteri Kutu Yorumları</h3>
+              <button onclick="STATE.reviews.push({id:'rv-'+Date.now(),name:'Yeni Müşteri',city:'İstanbul',boxSummary:'4\\'lü Kutu',comment:'Çok memnun kaldım.'}); markDirty(); renderCurrentTab();" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">+ Ekle</button>
+            </div>
+            ${(STATE.reviews || []).map((r, i) => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex gap-2">
+                  <input type="text" value="${esc(r.name)}" oninput="STATE.reviews[${i}].name=this.value; markDirty();" placeholder="Ad Soyad" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-bold" />
+                  <input type="text" value="${esc(r.city)}" oninput="STATE.reviews[${i}].city=this.value; markDirty();" placeholder="İlçe / İl" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <button onclick="STATE.reviews.splice(${i},1); markDirty(); renderCurrentTab();" class="px-2 rounded-lg bg-red-50 text-red-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <input type="text" value="${esc(r.boxSummary)}" oninput="STATE.reviews[${i}].boxSummary=this.value; markDirty();" placeholder="Seçtiği Kutu Özeti" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                <textarea rows="2" oninput="STATE.reviews[${i}].comment=this.value; markDirty();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">${esc(r.comment)}</textarea>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">❓ Sıkça Sorulan Sorular (SSS)</h3>
+              <button onclick="STATE.faqs.push({id:'fq-'+Date.now(),q:'Yeni Soru?',a:'Cevap metni...'}); markDirty(); renderCurrentTab();" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">+ Ekle</button>
+            </div>
+            ${(STATE.faqs || []).map((f, i) => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex gap-2">
+                  <input type="text" value="${esc(f.q)}" oninput="STATE.faqs[${i}].q=this.value; markDirty();" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-bold" />
+                  <button onclick="STATE.faqs.splice(${i},1); markDirty(); renderCurrentTab();" class="px-2 rounded-lg bg-red-50 text-red-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <textarea rows="2" oninput="STATE.faqs[${i}].a=this.value; markDirty();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">${esc(f.a)}</textarea>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Admin Security & Password Change -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">🔐 Yönetici Giriş Bilgilerini Güncelle</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Mevcut Şifreniz</label>
+              <input type="password" id="secCurrentPass" placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Yeni Kullanıcı Adı</label>
+              <input type="text" id="secNewUser" value="${esc(window.__adminUsername || 'admin')}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Yeni Şifre (En az 6 karakter)</label>
+              <input type="password" id="secNewPass" placeholder="Yeni şifre" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono" />
+            </div>
+            <button type="button" onclick="changeAdminPassword()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold cursor-pointer">
+              Şifreyi Güncelle
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    let authNeedsSetup = false;
+
+    async function checkAuthAndBoot() {
+      try {
+        const res = await fetch('/api/admin/auth/status');
+        const st = await res.json();
+        authNeedsSetup = Boolean(st.needsSetup);
+        if (st.authenticated) {
+          window.__adminUsername = st.username || 'admin';
+          document.getElementById('adminAuthOverlay').classList.add('hidden');
+          switchTab('dashboard');
+          await loadAdminData();
+        } else {
+          document.getElementById('adminAuthOverlay').classList.remove('hidden');
+          document.getElementById('authSetupNotice').classList.toggle('hidden', !authNeedsSetup);
+          document.getElementById('authSubmitBtn').textContent = authNeedsSetup
+            ? 'Yönetici Hesabını Oluştur ve Giriş Yap'
+            : 'Yönetim Paneline Giriş Yap';
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function submitAdminAuth(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('authErrorMsg');
+      errEl.classList.add('hidden');
+      const username = document.getElementById('authUsername').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const endpoint = authNeedsSetup ? '/api/admin/auth/setup' : '/api/admin/auth/login';
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const out = await res.json();
+      if (!res.ok || !out.ok) {
+        errEl.textContent = out.error || 'Giriş başarısız';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      window.__adminUsername = out.username || username;
+      document.getElementById('authPassword').value = '';
+      document.getElementById('adminAuthOverlay').classList.add('hidden');
+      switchTab('dashboard');
+      await loadAdminData();
+      notify('Hoş geldiniz, ' + window.__adminUsername + '!');
+    }
+
+    async function logoutAdmin() {
+      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      STATE = null;
+      await checkAuthAndBoot();
+    }
+
+    async function changeAdminPassword() {
+      const currentPassword = document.getElementById('secCurrentPass').value;
+      const newUsername = document.getElementById('secNewUser').value.trim();
+      const newPassword = document.getElementById('secNewPass').value;
+      const res = await fetch('/api/admin/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newUsername, newPassword })
+      });
+      const out = await res.json();
+      if (!res.ok || !out.ok) {
+        notify(out.error || 'Şifre güncellenemedi', '⚠️');
+        return;
+      }
+      window.__adminUsername = out.username;
+      document.getElementById('secCurrentPass').value = '';
+      document.getElementById('secNewPass').value = '';
+      notify('Yönetici kullanıcı adı ve şifreniz güncellendi!');
+    }
+
+    checkAuthAndBoot();
+  </script>
+</body>
+</html>
