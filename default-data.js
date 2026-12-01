@@ -148,7 +148,9 @@ const DEFAULT_STORE_DATA = {
     logoUrl: '',
     whatsappNumber: '905550000000',
     countdownMinutes: 222,
-    showTopHeroBanner: true,
+    showCarouselBgVideo: true,
+    carouselBgOverlayOpacity: 66,
+    carouselBgAutoRotate: true,
     showBannerOverlayCarousel: true,
     showSizeAssistant: true,
     shippingStripLabel: 'ŞEFFAF & HIZLI KARGO',
@@ -170,7 +172,366 @@ const DEFAULT_STORE_DATA = {
       tiktokPixelId: '',
       ga4Id: '',
       gtmId: ''
-    }
+    },
+    marketing: {
+      searchEngines: {
+        enabled: true,
+        google: '',
+        facebook: '',
+        yandex: '',
+        bing: '',
+        pinterest: '',
+        alexa: ''
+      },
+      facebookPixel: {
+        enabled: true,
+        pixelId: '',
+        capiAccessToken: '',
+        testEventCode: '',
+        advancedMatching: true,
+        catalogContentIds: true
+      },
+      googleAnalytics: {
+        enabled: false,
+        measurementId: '',
+        apiSecret: '',
+        enhancedEcommerce: true
+      },
+      googleAds: {
+        enabled: false,
+        conversionId: '',
+        purchaseLabel: '',
+        addToCartLabel: '',
+        remarketing: true
+      },
+      gtm: {
+        enabled: false,
+        containerId: '',
+        autoDataLayer: true
+      },
+      openaiAds: {
+        enabled: false,
+        pixelId: '',
+        conversionApiKey: '',
+        utmClickAttribution: true,
+        shoppingFeedEnabled: true
+      },
+      tiktokPixel: {
+        enabled: false,
+        pixelId: '',
+        eventsApiToken: '',
+        testEventCode: ''
+      },
+      yandexMetrika: {
+        enabled: false,
+        counterId: '',
+        webvisor: true,
+        ecommerceDataLayer: true
+      },
+      robotsTxt: {
+        enabled: true,
+        content: 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/admin\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nSitemap: https://giyimfirsatlari.com/sitemap.xml\n'
+      },
+      llmsTxt: {
+        enabled: true,
+        content: '# Giyim Fırsatları (giyimfirsatlari.com)\n\n> Kendi Kombin Kutunu Oluştur • Çok Al Az Öde • Şeffaf Kargo & Kapıda Ödeme Güvencesi\n\n## Mağaza Özeti\n- Resmi Adres: https://giyimfirsatlari.com/\n- Satış Modeli: Müşterilerin aynı kutuda farklı renk ve farklı bedenleri (S-XXL / 36-48) tek sabit paket fiyatına birleştirebildiği çoklu giyim kampanya platformu.\n- Teslimat & Ödeme: Tüm Türkiye\'ye Şeffaf Kargo (paketi kurye yanında açıp görerek ödeme), Kapıda Nakit, Kapıda Kredi Kartı ve Online Kartta Ek %5 İndirim + Ücretsiz Kargo.\n- İade & Değişim: 14 gün ücretsiz beden değişimi ve iade garantisi.\n\n## Aktif Kutu Kampanyaları\n- 4\'lü İtalyan Dokulu Triko Kutusu: 4 Adet Seç 899 TL (Adet başı 224,75 TL)\n- 3\'lü Selanik Örgü Oversize Hırka Kutusu: 3 Adet Seç 999 TL (Adet başı 333,00 TL)\n- 3\'lü Toparlayıcı Yüksek Bel Jean Kutusu: 3 Adet Seç 999 TL (Adet başı 333,00 TL)\n- 2\'li Modal Alt-Üst İkili Takım Kutusu (Toplam 4 Parça): 1.099 TL (Takım başı 549,50 TL)\n'
+      },
+      scripts: {
+        enabled: true,
+        head: '<!-- Özel Head Scriptleri -->',
+        bodyStart: '',
+        bodyEnd: '<!-- Özel Footer Scriptleri -->',
+        checkoutConversion: ''
+      },
+      verificationFiles: [
+        {
+          id: 'vf-ads',
+          fileName: 'ads.txt',
+          content: '# giyimfirsatlari.com Authorized Digital Sellers\n',
+          createdAt: '2026-11-29T01:00:00.000Z'
+        }
+      ]
+    },
+    printTemplates: {
+      cargoSlip: {
+        name: 'Kargo Fişi Şablonu',
+        paperSize: 'A5',
+        orientation: 'Dikey',
+        copies: 1,
+        sampleBgUrl: '',
+        customWidthMm: 148,
+        customHeightMm: 210,
+        elements: [
+          { id: 'el-logo', type: 'logo', label: 'Mağaza Başlığı & Şeffaf Kargo', x: 16, y: 14, w: 220, h: 40, fontSize: 14, bold: true, border: false, align: 'left' },
+          { id: 'el-barcode', type: 'barcode', label: 'Kargo Barkodu (Code128)', x: 248, y: 12, w: 156, h: 52, fontSize: 11, bold: true, border: true, align: 'center' },
+          { id: 'el-orderno', type: 'order_meta', label: 'Sipariş No & Tarih', x: 16, y: 62, w: 388, h: 32, fontSize: 11, bold: true, border: true, align: 'left' },
+          { id: 'el-receiver', type: 'receiver', label: 'Alıcı Ad Soyad & Telefon', x: 16, y: 102, w: 388, h: 56, fontSize: 13, bold: true, border: true, align: 'left' },
+          { id: 'el-address', type: 'address', label: 'Teslimat Adresi & İlçe / İl', x: 16, y: 166, w: 388, h: 68, fontSize: 12, bold: false, border: true, align: 'left' },
+          { id: 'el-cod', type: 'payment_cod', label: 'Tahsilat Tipi & Tutar', x: 16, y: 242, w: 388, h: 44, fontSize: 14, bold: true, border: true, align: 'center' },
+          { id: 'el-items', type: 'items_table', label: 'Kutu Ürün & Beden Kontrol Listesi', x: 16, y: 294, w: 388, h: 176, fontSize: 11, bold: false, border: true, align: 'left' },
+          { id: 'el-sender', type: 'sender', label: 'Gönderici & İade Bilgisi', x: 16, y: 478, w: 388, h: 42, fontSize: 10, bold: false, border: false, align: 'center' }
+        ]
+      },
+      invoiceSlip: { name: 'Fatura / E-Arşiv Şablonu', paperSize: 'A4', orientation: 'Dikey', copies: 1, sampleBgUrl: '' },
+      waybillSlip: { name: 'Sevk İrsaliyesi Şablonu', paperSize: 'A5', orientation: 'Dikey', copies: 2, sampleBgUrl: '' },
+      productBarcode: { name: 'Ürün Barkod Etiketi', paperSize: 'Termal (100x150 mm)', orientation: 'Yatay', copies: 1, sampleBgUrl: '' }
+    },
+    paymentSettings: {
+      free_shipping_threshold: 1500,
+      paytr: {
+        active: true,
+        min_total: 0,
+        max_total: 100000,
+        merchant_id: '',
+        merchant_key: '',
+        merchant_salt: '',
+        test_mode: 'Kapalı',
+        disable_3d_secure_intl: false,
+        installments: [
+          { taksit: 'Tek Çekim', oran: 0, active: true },
+          { taksit: '2 Taksit', oran: 7.31, active: true },
+          { taksit: '3 Taksit', oran: 9.35, active: true },
+          { taksit: '4 Taksit', oran: 11.38, active: true },
+          { taksit: '5 Taksit', oran: 13.43, active: true },
+          { taksit: '6 Taksit', oran: 15.46, active: true },
+          { taksit: '7 Taksit', oran: 17.49, active: true },
+          { taksit: '8 Taksit', oran: 18.53, active: true },
+          { taksit: '9 Taksit', oran: 21.58, active: true },
+          { taksit: '10 Taksit', oran: 23.80, active: true },
+          { taksit: '11 Taksit', oran: 25.84, active: true },
+          { taksit: '12 Taksit', oran: 27.68, active: true }
+        ]
+      },
+      posProviders: [
+        { key: 'paytr', name: 'PayTR', active: true, merchantId: '', secretKey: '' },
+        { key: 'moka', name: 'Moka', active: false, merchantId: '', secretKey: '' },
+        { key: 'param', name: 'Param', active: false, merchantId: '', secretKey: '' },
+        { key: 'sipay', name: 'SiPay', active: false, merchantId: '', secretKey: '' },
+        { key: 'garanti', name: 'Garanti Bankası Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'akbank', name: 'Akbank Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'isbank', name: 'Türkiye İş Bankası Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'yapikredi', name: 'Yapı Kredi Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'ziraat', name: 'Ziraat Bankası Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'qnb', name: 'QNB Finansbank Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'halkbank', name: 'Halkbank Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'vakifbank', name: 'VakıfBank Sanal Pos', active: false, merchantId: '', secretKey: '' },
+        { key: 'iyzico', name: 'iyzico Sanal Pos', active: false, merchantId: '', secretKey: '' }
+      ],
+      bank_transfer: {
+        active: true,
+        name: 'Havale / EFT',
+        adjustment_type: 'discount_percentage',
+        adjustment_value: 5,
+        instructions: 'Havale / EFT ödemelerinizde sipariş numaranızı açıklama kısmına yazınız.\n\nBanka: QNB Finansbank\nIBAN: TR00 0000 0000 0000 0000 0000 00\nAlıcı: Giyim Fırsatları Tekstil',
+        min_total: 0,
+        max_total: 100000
+      },
+      cash_on_delivery: {
+        active: true,
+        name: 'Kapıda Ödeme (Nakit)',
+        adjustment_type: 'surcharge_amount',
+        adjustment_value: 69,
+        instructions: 'Şeffaf kargo paketinizi kurye yanında açıp görerek kapıda nakit ödeyebilirsiniz.',
+        min_total: 0,
+        max_total: 15000
+      },
+      card_on_delivery: {
+        active: true,
+        name: 'Kapıda Ödeme (Kredi Kartı)',
+        adjustment_type: 'surcharge_amount',
+        adjustment_value: 69,
+        instructions: 'Şeffaf kargo paketinizi teslim alırken kurye POS cihazı ile tek çekim ödeyebilirsiniz.',
+        min_total: 0,
+        max_total: 15000
+      }
+    },
+    shippingSettings: {
+      systemType: 'advanced',
+      standardShippingEnabled: true,
+      standardShippingFee: 69,
+      standardShippingCurrency: 'TL',
+      standardShippingCartType: 'Tüm sepetlere ekle',
+      freeShippingEnabled: true,
+      freeShippingThreshold: 1500,
+      freeShippingCurrency: 'TL',
+      regions: [
+        {
+          id: 'reg_tr_all',
+          countryCode: 'tr',
+          countryName: 'Türkiye',
+          name: 'Tüm Türkiye (81 İl Şeffaf Kargo)',
+          cities: ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Adana', 'Konya', 'Kocaeli', 'Gaziantep', 'Mersin']
+        }
+      ],
+      carriers: [
+        {
+          id: 'carrier_yurtici',
+          key: 'yurtici',
+          general: { name: 'YURTİÇİ KARGO', active: true, description: 'Şeffaf Kargo Anlaşmalı Gönderim', sortOrder: 1, taxNumber: '', customerType: 'Hepsi', companyCode: '1191', customDeliveryTime: false, limitCartTotal: false },
+          api: { apiActive: true, autoGenerateBarcode: true, markAsShippedOnBranchReceive: true, barcodeGenerationStage: 'Hazırlanıyor', apiAuthorization: '', apiFrom: 'GİYİM FIRSATLARI', branchName: 'MERKEZ' },
+          regions: { deliveryType: 'all' }
+        },
+        {
+          id: 'carrier_aras',
+          key: 'aras',
+          general: { name: 'ARAS KARGO', active: true, description: 'Kapıda Nakit & Kart Tahsilatlı', sortOrder: 2, taxNumber: '', customerType: 'Hepsi', companyCode: '1192', customDeliveryTime: false, limitCartTotal: false },
+          api: { apiActive: false, autoGenerateBarcode: true, markAsShippedOnBranchReceive: true, barcodeGenerationStage: 'Yeni Sipariş', apiAuthorization: '', apiFrom: '', branchName: '' },
+          regions: { deliveryType: 'all' }
+        },
+        {
+          id: 'carrier_kargoist',
+          key: 'kargoist',
+          general: { name: 'KARGOİST', active: false, description: 'Aynı Gün & Ertesi Gün Teslimat', sortOrder: 3, taxNumber: '', customerType: 'Hepsi', companyCode: '1193', customDeliveryTime: false, limitCartTotal: false },
+          api: { apiActive: false, autoGenerateBarcode: true, markAsShippedOnBranchReceive: true, barcodeGenerationStage: 'Yeni Sipariş', apiAuthorization: '', apiFrom: '', branchName: '' },
+          regions: { deliveryType: 'all' }
+        },
+        {
+          id: 'carrier_ptt',
+          key: 'ptt',
+          general: { name: 'PTT KARGO', active: false, description: 'Tüm İlçe & Köy Teslimatı', sortOrder: 4, taxNumber: '', customerType: 'Hepsi', companyCode: '1194', customDeliveryTime: false, limitCartTotal: false },
+          api: { apiActive: false, autoGenerateBarcode: true, markAsShippedOnBranchReceive: true, barcodeGenerationStage: 'Yeni Sipariş', apiAuthorization: '', apiFrom: '', branchName: '' },
+          regions: { deliveryType: 'all' }
+        },
+        {
+          id: 'carrier_mng',
+          key: 'mng',
+          general: { name: 'MNG KARGO', active: false, description: 'DHL eCommerce Standart Teslimat', sortOrder: 5, taxNumber: '', customerType: 'Hepsi', companyCode: '1195', customDeliveryTime: false, limitCartTotal: false },
+          api: { apiActive: false, autoGenerateBarcode: true, markAsShippedOnBranchReceive: true, barcodeGenerationStage: 'Yeni Sipariş', apiAuthorization: '', apiFrom: '', branchName: '' },
+          regions: { deliveryType: 'all' }
+        },
+        {
+          id: 'carrier_surat',
+          key: 'surat',
+          general: { name: 'SÜRAT KARGO', active: false, description: 'Standart Kargo', sortOrder: 6, taxNumber: '', customerType: 'Hepsi', companyCode: '1196', customDeliveryTime: false, limitCartTotal: false },
+          api: { apiActive: false, autoGenerateBarcode: true, markAsShippedOnBranchReceive: true, barcodeGenerationStage: 'Yeni Sipariş', apiAuthorization: '', apiFrom: '', branchName: '' },
+          regions: { deliveryType: 'all' }
+        }
+      ]
+    },
+    notificationSettings: {
+      email: {
+        active: true,
+        adminEmail: 'info@giyimfirsatlari.com',
+        storeTitle: 'GİYİM FIRSATLARI',
+        replyEmail: 'destek@giyimfirsatlari.com',
+        service: 'smtp',
+        smtpServer: 'smtp.giyimfirsatlari.com',
+        smtpProtocol: 'tls',
+        smtpPort: '587',
+        smtpUser: 'info@giyimfirsatlari.com',
+        smtpPassword: '',
+        smtpSenderEmail: 'info@giyimfirsatlari.com',
+        smtpSenderName: 'GİYİM FIRSATLARI',
+        mailjetApiKey: '',
+        mailjetApiSecret: ''
+      },
+      sms: {
+        active: false,
+        service: 'verimor',
+        usercode: '',
+        password: '',
+        msgheader: 'GIYIMFIRSAT',
+        admin_phone: '',
+        otpEnabled: false
+      },
+      whatsapp: {
+        active: true,
+        service: 'ultramsg',
+        adminPhones: '905550000000',
+        ultramsgInstanceId: '',
+        ultramsgToken: '',
+        qpienPhone: '',
+        qpienToken: '',
+        connexeaseUser: '',
+        connexeasePass: ''
+      },
+      mobilePush: {
+        active: false,
+        fcmServerKey: ''
+      },
+      templates: [
+        { id: 71, device: 'WhatsApp', title: 'Kutu Siparişiniz Alındı (Şeffaf Kargo)', actionName: 'Yeni sipariş', status: true, customer: true, admin: true, body: 'Merhaba [AD_SOYAD], #[SIPARIS_NO] nolu [PAKET_ADI] kutu siparişiniz alındı! Hazırlanıp şeffaf kargo ile çıkış yapılacaktır.' },
+        { id: 70, device: 'SMS', title: 'Siparişiniz Kargoya Verildi', actionName: 'Sipariş kargolandı', status: true, customer: true, admin: false, body: 'Sayın [AD_SOYAD], #[SIPARIS_NO] nolu kutu siparişiniz [KARGO_FIRMA] ile yola çıktı. Takip Kodu: [KARGO_TAKIP]' },
+        { id: 69, device: 'E-Posta', title: 'Sipariş Onay & Kutu İçerik Özeti', actionName: 'Yeni sipariş', status: true, customer: true, admin: true, body: 'Sayın [AD_SOYAD], giyimfirsatlari.com üzerinden oluşturduğunuz [SIPARIS_TUTARI] tutarındaki kombin kutunuz hazırlanıyor.' },
+        { id: 68, device: 'WhatsApp', title: 'Sepetinizdeki Kombin Kutusu Sizi Bekliyor!', actionName: 'Terk edilmiş sepet bildirimi', status: true, customer: true, admin: false, body: 'Merhaba [AD_SOYAD], seçtiğiniz ürünlerin beden stoğu tükenmeden kutunuzu tamamlayın!' },
+        { id: 67, device: 'SMS', title: 'Telefon Numaranı Doğrula (OTP)', actionName: 'Doğrulama kodu', status: true, customer: true, admin: false, body: 'Giyim Fırsatları doğrulama kodunuz: [OTP_KODU]' },
+        { id: 66, device: 'E-Posta', title: 'E-Arşiv Faturanız Hazır', actionName: 'Sipariş kargolandı', status: true, customer: true, admin: false, body: 'Sayın [AD_SOYAD], #[SIPARIS_NO] nolu siparişinize ait E-Arşiv faturanız ektedir.' }
+      ]
+    },
+    erpSettings: {
+      trendyolEfatura: {
+        active: true,
+        environment: 'Canlı (Production)',
+        supplier_id: '',
+        email: 'muhasebe@giyimfirsatlari.com',
+        password: '',
+        vkn: '',
+        tax_office: '',
+        earsiv_prefix: 'GFA',
+        efatura_prefix: 'GFF',
+        default_vat_rate: '10',
+        auto_invoice_trigger: 'Sipariş Onaylandığında / Hazırlanırken',
+        shipping_fee_mode: 'Faturaya Ayrı Hizmet Kalemi Olarak Ekle',
+        send_internet_sale_info: true,
+        use_as_despatch: true,
+        auto_send_customer_email: true,
+        auto_push_to_marketplace: true
+      },
+      configuredErps: {}
+    },
+    xmlFeeds: [
+      {
+        id: 'google-merchant',
+        name: 'Google Merchant Katalog (Tüm Kutu & Ürünler)',
+        format: 'Google Merchant Katalog',
+        currency: 'TL',
+        language: 'Türkçe (Türkçe)',
+        product_source: 'giyimfirsatlari.com',
+        categories: ['all'],
+        brands: 'Tüm Markalar',
+        price_type: 'Varsayılan Satış Fiyatı',
+        status: 'Aktif Olanlar',
+        stock_status: 'Stokta Olanlar',
+        min_stock: 0,
+        add_barcode: 'Eklensin',
+        profit_margin: 0,
+        hide_no_image: true
+      },
+      {
+        id: 'meta-catalog',
+        name: 'Facebook & Instagram Dinamik Ürün Kataloğu',
+        format: 'Facebook - Instagram Katalog',
+        currency: 'TL',
+        language: 'Türkçe (Türkçe)',
+        product_source: 'giyimfirsatlari.com',
+        categories: ['all'],
+        brands: 'Tüm Markalar',
+        price_type: 'Varsayılan Satış Fiyatı',
+        status: 'Aktif Olanlar',
+        stock_status: 'Stokta Olanlar',
+        min_stock: 0,
+        add_barcode: 'Eklensin',
+        profit_margin: 0,
+        hide_no_image: true
+      },
+      {
+        id: 'standart-bayi-xml',
+        name: 'EntegreShop Standart Pazaryeri & Bayi XML',
+        format: 'Özelleştirilmiş XML',
+        currency: 'TL',
+        language: 'Türkçe (Türkçe)',
+        product_source: 'giyimfirsatlari.com',
+        categories: ['all'],
+        brands: 'Tüm Markalar',
+        price_type: 'Varsayılan Satış Fiyatı',
+        status: 'Aktif Olanlar',
+        stock_status: 'Stokta Olanlar',
+        min_stock: 0,
+        add_barcode: 'Eklensin',
+        profit_margin: 0,
+        hide_no_image: true
+      }
+    ]
   },
   heroBanners: [
     {
@@ -189,9 +550,9 @@ const DEFAULT_STORE_DATA = {
     {
       id: 'hb-2',
       active: true,
-      type: 'image',
-      url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85',
-      poster: '',
+      type: 'video',
+      url: 'https://assets.mixkit.co/videos/42458/42458-720.mp4',
+      poster: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85',
       tag: 'EDİTORYAL VİTRİN • ÇOK AL AZ ÖDE',
       title: '3 Adet Premium Oversize Hırka',
       titleItalic: 'Tek Kutuda 999 ₺.',
@@ -215,9 +576,9 @@ const DEFAULT_STORE_DATA = {
     {
       id: 'hb-4',
       active: true,
-      type: 'image',
-      url: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1600&q=85',
-      poster: '',
+      type: 'video',
+      url: 'https://assets.mixkit.co/videos/39879/39879-720.mp4',
+      poster: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1600&q=85',
       tag: 'ŞEFFAF KARGO & KAPIDA ÖDEME GÜVENCESİ',
       title: 'Önce Paketin İçini Kurye Yanında Gör,',
       titleItalic: 'Sonra Güvenle Öde.',

@@ -13,6 +13,31 @@ const AUTH_FILE = path.join(DATA_DIR, 'admin-auth.json');
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
+// Bootstrap seed data into Persistent Volume (/app/data) on first container start
+(function bootstrapSeedData() {
+  const seedDir = path.join(__dirname, 'seed-data');
+  if (!fs.existsSync(seedDir)) return;
+  try {
+    const seedStoreFile = path.join(seedDir, 'store-data.json');
+    if (!fs.existsSync(DATA_FILE) && fs.existsSync(seedStoreFile)) {
+      fs.copyFileSync(seedStoreFile, DATA_FILE);
+    }
+    const seedUploadsDir = path.join(seedDir, 'uploads');
+    if (fs.existsSync(seedUploadsDir)) {
+      for (const fname of fs.readdirSync(seedUploadsDir)) {
+        if (fname === '.gitkeep') continue;
+        const src = path.join(seedUploadsDir, fname);
+        const dst = path.join(UPLOADS_DIR, fname);
+        if (!fs.existsSync(dst) && fs.statSync(src).isFile()) {
+          fs.copyFileSync(src, dst);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[Seed Bootstrap Error]', err.message);
+  }
+})();
+
 // =========================================================================
 // ADMIN AUTHENTICATION (scrypt Salted Hash + HttpOnly Session Cookie)
 // =========================================================================
@@ -106,17 +131,280 @@ function checkRateLimit(ip) {
 // =========================================================================
 // STORE DATA PERSISTENCE
 // =========================================================================
+function ensureMarketingDefaults(data) {
+  if (!data.siteSettings) data.siteSettings = {};
+  const defS = DEFAULT_STORE_DATA.siteSettings;
+  for (const modKey of ['marketing', 'printTemplates', 'paymentSettings', 'shippingSettings', 'notificationSettings', 'erpSettings', 'xmlFeeds']) {
+    if (data.siteSettings[modKey] === undefined) {
+      data.siteSettings[modKey] = JSON.parse(JSON.stringify(defS[modKey]));
+    } else if (typeof defS[modKey] === 'object' && !Array.isArray(defS[modKey]) && defS[modKey] !== null) {
+      for (const k of Object.keys(defS[modKey])) {
+        if (data.siteSettings[modKey][k] === undefined) {
+          data.siteSettings[modKey][k] = JSON.parse(JSON.stringify(defS[modKey][k]));
+        }
+      }
+    }
+  }
+  return data;
+}
+
 function loadStoreData() {
   if (!fs.existsSync(DATA_FILE)) {
     fs.writeFileSync(DATA_FILE, JSON.stringify(DEFAULT_STORE_DATA, null, 2), 'utf8');
     return JSON.parse(JSON.stringify(DEFAULT_STORE_DATA));
   }
   try {
-    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    return ensureMarketingDefaults(parsed);
   } catch (err) {
     console.error('Failed to parse store-data.json, restoring defaults:', err.message);
     return JSON.parse(JSON.stringify(DEFAULT_STORE_DATA));
   }
+}
+
+function extractVerifyToken(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/content\s*=\s*["']([^"']+)["']/i);
+  return m ? m[1].trim() : s.replace(/[<>"']/g, '').trim();
+}
+
+function escAttr(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function buildStorefrontInjections(siteSettings) {
+  const mkt = siteSettings?.marketing || {};
+  const pxLegacy = siteSettings?.pixels || {};
+  const headParts = [];
+  const bodyStartParts = [];
+  const bodyEndParts = [];
+
+  // 1. Arama Motorları Doğrulama Meta Etiketleri
+  if (mkt.searchEngines?.enabled !== false) {
+    const se = mkt.searchEngines || {};
+    const g = extractVerifyToken(se.google);
+    const fb = extractVerifyToken(se.facebook);
+    const yn = extractVerifyToken(se.yandex);
+    const bg = extractVerifyToken(se.bing);
+    const pn = extractVerifyToken(se.pinterest);
+    const ax = extractVerifyToken(se.alexa);
+    if (g) headParts.push(`<meta name="google-site-verification" content="${escAttr(g)}" />`);
+    if (fb) headParts.push(`<meta name="facebook-domain-verification" content="${escAttr(fb)}" />`);
+    if (yn) headParts.push(`<meta name="yandex-verification" content="${escAttr(yn)}" />`);
+    if (bg) headParts.push(`<meta name="msvalidate.01" content="${escAttr(bg)}" />`);
+    if (pn) headParts.push(`<meta name="p:domain_verify" content="${escAttr(pn)}" />`);
+    if (ax) headParts.push(`<meta name="alexaVerifyID" content="${escAttr(ax)}" />`);
+  }
+
+  // 2. Google Tag Manager
+  const gtmId = (mkt.gtm?.enabled && mkt.gtm?.containerId) ? mkt.gtm.containerId.trim() : (pxLegacy.gtmId || '').trim();
+  if (gtmId) {
+    const safeGtm = escAttr(gtmId);
+    headParts.push(`<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${safeGtm}');</script>`);
+    bodyStartParts.push(`<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${safeGtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`);
+  }
+
+  // 3. Google Analytics 4 (GA4) & Google Ads (gtag.js)
+  const ga4Id = (mkt.googleAnalytics?.enabled && mkt.googleAnalytics?.measurementId) ? mkt.googleAnalytics.measurementId.trim() : (pxLegacy.ga4Id || '').trim();
+  const gAdsId = (mkt.googleAds?.enabled && mkt.googleAds?.conversionId) ? mkt.googleAds.conversionId.trim() : '';
+  const primaryGtag = ga4Id || gAdsId;
+  if (primaryGtag) {
+    headParts.push(`<script async src="https://www.googletagmanager.com/gtag/js?id=${escAttr(primaryGtag)}"></script>`);
+    headParts.push(`<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${ga4Id ? `gtag('config','${escAttr(ga4Id)}');` : ''}${gAdsId ? `gtag('config','${escAttr(gAdsId)}');` : ''}</script>`);
+  }
+
+  // 4. Meta (Facebook) Pixel
+  const fbPixelId = (mkt.facebookPixel?.enabled !== false && mkt.facebookPixel?.pixelId) ? mkt.facebookPixel.pixelId.trim() : (pxLegacy.metaPixelId || '').trim();
+  if (fbPixelId) {
+    const safeFb = escAttr(fbPixelId);
+    headParts.push(`<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${safeFb}');fbq('track','PageView');</script>`);
+  }
+
+  // 5. TikTok Pixel
+  const ttPixelId = (mkt.tiktokPixel?.enabled && mkt.tiktokPixel?.pixelId) ? mkt.tiktokPixel.pixelId.trim() : (pxLegacy.tiktokPixelId || '').trim();
+  if (ttPixelId) {
+    const safeTt = escAttr(ttPixelId);
+    headParts.push(`<script>!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('${safeTt}');ttq.page()}(window,document,'ttq');</script>`);
+  }
+
+  // 6. Yandex Metrika
+  if (mkt.yandexMetrika?.enabled && mkt.yandexMetrika?.counterId) {
+    const ymId = String(mkt.yandexMetrika.counterId).replace(/[^0-9]/g, '');
+    if (ymId) {
+      const webvisor = mkt.yandexMetrika.webvisor !== false;
+      const ecom = mkt.yandexMetrika.ecommerceDataLayer !== false;
+      headParts.push(`<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(${ymId},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:${webvisor}${ecom ? ',ecommerce:"dataLayer"' : ''}});</script>`);
+    }
+  }
+
+  // 7. OpenAI Ads / ChatGPT Attribution Pixel
+  if (mkt.openaiAds?.enabled && mkt.openaiAds?.pixelId) {
+    const safeOai = escAttr(mkt.openaiAds.pixelId.trim());
+    headParts.push(`<meta name="openai-ads-pixel" content="${safeOai}" />`);
+    headParts.push(`<script>window.__oaiAdsPixelId="${safeOai}";(function(){try{var u=new URLSearchParams(location.search);var cid=u.get('oai_click_id')||u.get('utm_source');if(cid)sessionStorage.setItem('gf_oai_attr',cid);}catch(e){}})();</script>`);
+  }
+
+  // 8. Özel Scriptler (Head, Body Start, Body End)
+  if (mkt.scripts?.enabled !== false) {
+    if (mkt.scripts?.head && !mkt.scripts.head.startsWith('<!-- Özel Head Scriptleri -->')) {
+      headParts.push(mkt.scripts.head);
+    } else if (mkt.scripts?.head && mkt.scripts.head.length > 32) {
+      headParts.push(mkt.scripts.head);
+    }
+    if (mkt.scripts?.bodyStart) bodyStartParts.push(mkt.scripts.bodyStart);
+    if (mkt.scripts?.bodyEnd && mkt.scripts.bodyEnd !== '<!-- Özel Footer Scriptleri -->') {
+      bodyEndParts.push(mkt.scripts.bodyEnd);
+    }
+  }
+
+  return {
+    headHtml: headParts.join('\n  '),
+    bodyStartHtml: bodyStartParts.join('\n  '),
+    bodyEndHtml: bodyEndParts.join('\n  ')
+  };
+}
+
+function sanitizePublicSiteSettings(siteSettings) {
+  const clone = JSON.parse(JSON.stringify(siteSettings || {}));
+  if (clone.marketing) {
+    if (clone.marketing.facebookPixel) delete clone.marketing.facebookPixel.capiAccessToken;
+    if (clone.marketing.googleAnalytics) delete clone.marketing.googleAnalytics.apiSecret;
+    if (clone.marketing.tiktokPixel) delete clone.marketing.tiktokPixel.eventsApiToken;
+    if (clone.marketing.openaiAds) delete clone.marketing.openaiAds.conversionApiKey;
+  }
+  if (clone.paymentSettings) {
+    if (clone.paymentSettings.paytr) {
+      delete clone.paymentSettings.paytr.merchant_key;
+      delete clone.paymentSettings.paytr.merchant_salt;
+    }
+    delete clone.paymentSettings.posProviders;
+  }
+  delete clone.notificationSettings;
+  delete clone.erpSettings;
+  if (clone.shippingSettings?.carriers) {
+    clone.shippingSettings.carriers.forEach(c => { if (c.api) delete c.api.apiAuthorization; });
+  }
+  return clone;
+}
+
+function xmlEscape(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function generateLiveXmlFeed(data, feed) {
+  const s = data.siteSettings || {};
+  const dom = s.domain || 'giyimfirsatlari.com';
+  const brand = s.brandName || 'GİYİM FIRSATLARI';
+  const curr = feed.currency || 'TRY';
+  const currCode = curr === 'TL' ? 'TRY' : curr;
+  const marginMult = 1 + ((Number(feed.profit_margin) || 0) / 100);
+  const selectedCats = Array.isArray(feed.categories) ? feed.categories : ['all'];
+  const includeAllCats = selectedCats.length === 0 || selectedCats.includes('all');
+
+  const camps = (data.campaigns || []).filter(c => {
+    if (feed.status === 'Aktif Olanlar' && c.active === false) return false;
+    if (!includeAllCats && !selectedCats.includes(c.id)) return false;
+    return true;
+  });
+
+  const fmt = String(feed.format || '');
+  const isRssCatalog = fmt.includes('Google Merchant') || fmt.includes('Facebook') || fmt.includes('TikTok');
+
+  if (isRssCatalog) {
+    const itemsXml = [];
+    camps.forEach((c, cIdx) => {
+      const regPrice = Math.round((Number(c.singleRegularPrice) || Number(c.bundlePrice) || 699) * marginMult * 100) / 100;
+      const effUnit = Math.round(((Number(c.bundlePrice) || 899) / (Number(c.requiredQty) || 1)) * marginMult * 100) / 100;
+      (c.products || []).forEach((p, pIdx) => {
+        if (feed.status === 'Aktif Olanlar' && p.active === false) return;
+        const imgUrl = p.img || '';
+        if (feed.hide_no_image && !imgUrl) return;
+        const barcode = `8690098${String(cIdx + 1).padStart(2, '0')}${String(pIdx + 1).padStart(3, '0')}`;
+        itemsXml.push([
+          '    <item>',
+          `      <g:id>${xmlEscape(p.id)}</g:id>`,
+          `      <g:item_group_id>${xmlEscape(c.id)}</g:item_group_id>`,
+          `      <g:title>${xmlEscape(p.title + ' (' + (c.tabTitle || c.packName) + ')')}</g:title>`,
+          `      <g:description>${xmlEscape(p.desc || c.heroDesc || '')}</g:description>`,
+          `      <g:link>https://${xmlEscape(dom)}/#${xmlEscape(c.id)}</g:link>`,
+          `      <g:image_link>${xmlEscape(imgUrl.startsWith('http') ? imgUrl : ('https://' + dom + imgUrl))}</g:image_link>`,
+          `      <g:brand>${xmlEscape(brand)}</g:brand>`,
+          `      <g:condition>new</g:condition>`,
+          `      <g:availability>in_stock</g:availability>`,
+          `      <g:price>${regPrice.toFixed(2)} ${currCode}</g:price>`,
+          `      <g:sale_price>${effUnit.toFixed(2)} ${currCode}</g:sale_price>`,
+          `      <g:color>${xmlEscape(p.color || '')}</g:color>`,
+          `      <g:size>${xmlEscape((c.sizes || []).join('/'))}</g:size>`,
+          feed.add_barcode !== 'Eklenmesin' ? `      <g:gtin>${barcode}</g:gtin>` : '',
+          '    </item>'
+        ].filter(Boolean).join('\n'));
+      });
+    });
+
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
+      '  <channel>',
+      `    <title>${xmlEscape(feed.name || brand)}</title>`,
+      `    <link>https://${xmlEscape(dom)}/</link>`,
+      `    <description>${xmlEscape(s.brandSlogan || '')}</description>`,
+      ...itemsXml,
+      '  </channel>',
+      '</rss>'
+    ].join('\n');
+  }
+
+  // Özelleştirilmiş Standart / Bayi / Pazaryeri XML
+  const urunRows = [];
+  camps.forEach((c, cIdx) => {
+    const bundlePrice = Math.round((Number(c.bundlePrice) || 0) * marginMult * 100) / 100;
+    const singlePrice = Math.round((Number(c.singleRegularPrice) || bundlePrice) * marginMult * 100) / 100;
+    const unitBoxPrice = Math.round((bundlePrice / (Number(c.requiredQty) || 1)) * 100) / 100;
+    (c.products || []).forEach((p, pIdx) => {
+      if (feed.status === 'Aktif Olanlar' && p.active === false) return;
+      const barcode = `8690098${String(cIdx + 1).padStart(2, '0')}${String(pIdx + 1).padStart(3, '0')}`;
+      const vid = (p.media || []).find(m => m.type === 'video')?.url || '';
+      const imgs = (p.media || []).filter(m => m.type === 'image').map((m, i) => `      <Resim${i + 1}>${xmlEscape(m.url)}</Resim${i + 1}>`).join('\n');
+      const vars = (c.sizes || []).map((sz, sIdx) => `      <Varyant><Beden>${xmlEscape(sz)}</Beden><Stok>50</Stok><Barkod>${barcode}${sIdx + 1}</Barkod></Varyant>`).join('\n');
+      urunRows.push([
+        '  <Urun>',
+        `    <UrunKodu>${xmlEscape(p.id)}</UrunKodu>`,
+        `    <UrunAdi>${xmlEscape(p.title)}</UrunAdi>`,
+        `    <Kategori>${xmlEscape(c.packName || c.tabTitle)}</Kategori>`,
+        `    <Marka>${xmlEscape(brand)}</Marka>`,
+        `    <Renk>${xmlEscape(p.color || '')}</Renk>`,
+        `    <ParaBirimi>${xmlEscape(curr)}</ParaBirimi>`,
+        `    <TekilListeFiyati>${singlePrice.toFixed(2)}</TekilListeFiyati>`,
+        `    <KutuKampanyaAdedi>${Number(c.requiredQty) || 1}</KutuKampanyaAdedi>`,
+        `    <KutuToplamFiyati>${bundlePrice.toFixed(2)}</KutuToplamFiyati>`,
+        `    <KutuBirimFiyati>${unitBoxPrice.toFixed(2)}</KutuBirimFiyati>`,
+        `    <KdvOrani>10</KdvOrani>`,
+        feed.add_barcode !== 'Eklenmesin' ? `    <AnaBarkod>${barcode}</AnaBarkod>` : '',
+        `    <Aciklama><![CDATA[${p.desc || c.heroDesc || ''}]]></Aciklama>`,
+        vid ? `    <VideoUrl>${xmlEscape(vid)}</VideoUrl>` : '',
+        '    <Gorseller>',
+        imgs || `      <Resim1>${xmlEscape(p.img || '')}</Resim1>`,
+        '    </Gorseller>',
+        '    <Varyantlar>',
+        vars,
+        '    </Varyantlar>',
+        '  </Urun>'
+      ].filter(Boolean).join('\n'));
+    });
+  });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<Urunler Magaza="${xmlEscape(dom)}" Format="${xmlEscape(feed.format)}" Tarih="${new Date().toISOString()}">`,
+    ...urunRows,
+    '</Urunler>'
+  ].join('\n');
 }
 
 function saveStoreData(data) {
@@ -203,7 +491,7 @@ function serveStaticFile(req, res, filePath) {
   res.writeHead(200, {
     'Content-Type': contentType,
     'Content-Length': stat.size,
-    'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=3600'
+    'Cache-Control': (ext === '.html' || ext === '.js') ? 'no-store' : 'public, max-age=3600'
   });
   fs.createReadStream(filePath).pipe(res);
 }
@@ -225,12 +513,29 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // SEO ROBOTS & SITEMAP
+    // SEO ROBOTS, LLMS.TXT & SITEMAP
     if (pathname === '/robots.txt') {
       const data = loadStoreData();
       const dom = data.siteSettings?.domain || 'giyimfirsatlari.com';
-      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/admin\nSitemap: https://${dom}/sitemap.xml\n`);
+      const rCfg = data.siteSettings?.marketing?.robotsTxt;
+      const txt = (rCfg && rCfg.enabled !== false && rCfg.content)
+        ? rCfg.content
+        : `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/admin\nSitemap: https://${dom}/sitemap.xml\n`;
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(txt);
+      return;
+    }
+
+    if (pathname === '/llms.txt') {
+      const data = loadStoreData();
+      const lCfg = data.siteSettings?.marketing?.llmsTxt;
+      if (lCfg && lCfg.enabled === false) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('LLMs.txt disabled');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(lCfg?.content || `# ${data.siteSettings?.brandName || 'Giyim Fırsatları'}\nhttps://${data.siteSettings?.domain || 'giyimfirsatlari.com'}/\n`);
       return;
     }
 
@@ -243,7 +548,36 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // PUBLIC STOREFRONT CONFIG API
+    // OPENAI SHOPPING / AI CATALOG FEED
+    if (pathname === '/api/store/openai-feed.json' && req.method === 'GET') {
+      const data = loadStoreData();
+      if (data.siteSettings?.marketing?.openaiAds?.shoppingFeedEnabled === false) {
+        sendJson(res, 404, { error: 'OpenAI Shopping Feed disabled' });
+        return;
+      }
+      const dom = data.siteSettings?.domain || 'giyimfirsatlari.com';
+      const feedItems = (data.campaigns || []).filter(c => c.active !== false).map(c => ({
+        id: c.id,
+        title: c.packName || c.tabTitle,
+        description: c.heroDesc,
+        bundle_quantity: c.requiredQty,
+        price: `${c.bundlePrice} TRY`,
+        unit_effective_price: `${((c.bundlePrice || 0) / (c.requiredQty || 1)).toFixed(2)} TRY`,
+        availability: 'in_stock',
+        url: `https://${dom}/#${c.id}`,
+        sizes: c.sizes || [],
+        models: (c.products || []).filter(p => p.active !== false).map(p => ({
+          id: p.id,
+          title: p.title,
+          color: p.color,
+          image: p.img
+        }))
+      }));
+      sendJson(res, 200, { store: dom, currency: 'TRY', updated_at: new Date().toISOString(), bundles: feedItems });
+      return;
+    }
+
+    // PUBLIC STOREFRONT CONFIG API (Secret server tokens stripped)
     if (pathname === '/api/store/config' && req.method === 'GET') {
       const data = loadStoreData();
       const activeCampaigns = (data.campaigns || [])
@@ -253,7 +587,7 @@ const server = http.createServer(async (req, res) => {
           products: (c.products || []).filter(p => p.active !== false)
         }));
       sendJson(res, 200, {
-        siteSettings: data.siteSettings,
+        siteSettings: sanitizePublicSiteSettings(data.siteSettings),
         heroBanners: (data.heroBanners || []).filter(h => h.active !== false),
         campaigns: activeCampaigns,
         upsells: (data.upsells || []).filter(u => u.active !== false),
@@ -458,14 +792,75 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // HTML ROUTES
+    // HTML ROUTES (Storefront with SSR Marketing/Verification Injection & Admin)
     if (pathname === '/' || pathname === '/index.html') {
-      serveStaticFile(req, res, path.join(PUBLIC_DIR, 'index.html'));
+      const indexPath = path.join(PUBLIC_DIR, 'index.html');
+      let html = fs.readFileSync(indexPath, 'utf8');
+      const data = loadStoreData();
+      const inj = buildStorefrontInjections(data.siteSettings);
+      if (inj.headHtml) html = html.replace('</head>', `  ${inj.headHtml}\n</head>`);
+      if (inj.bodyStartHtml) html = html.replace(/<body([^>]*)>/i, `<body$1>\n  ${inj.bodyStartHtml}`);
+      if (inj.bodyEndHtml) html = html.replace('</body>', `  ${inj.bodyEndHtml}\n</body>`);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
       return;
     }
-    if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin/index.html') {
+
+    // LIVE XML EXPORT FEEDS (/xml/:id)
+    if (pathname.startsWith('/xml/')) {
+      const feedId = decodeURIComponent(pathname.replace('/xml/', '').replace(/\.xml$/i, '')).trim();
+      const data = loadStoreData();
+      const feeds = data.siteSettings?.xmlFeeds || [];
+      const feed = feeds.find(f => String(f.id) === feedId) || feeds[0];
+      if (!feed) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('XML Feed not found');
+        return;
+      }
+      const xmlOut = generateLiveXmlFeed(data, feed);
+      const headers = {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'no-store'
+      };
+      if (parsedUrl.searchParams.get('download') === '1') {
+        headers['Content-Disposition'] = `attachment; filename="${feed.id}.xml"`;
+      }
+      res.writeHead(200, headers);
+      res.end(xmlOut);
+      return;
+    }
+
+    if (
+      pathname === '/admin' ||
+      pathname === '/admin/' ||
+      pathname === '/admin/index.html' ||
+      pathname === '/app/dashboard' ||
+      pathname === '/app/store-settings' ||
+      pathname === '/app/payment-settings' ||
+      pathname === '/app/odeme-yontemleri' ||
+      pathname === '/app/shipping-settings' ||
+      pathname === '/app/kargo-teslimat' ||
+      pathname === '/app/sms-settings' ||
+      pathname === '/app/e-fatura' ||
+      pathname === '/app/xml-operations'
+    ) {
       serveStaticFile(req, res, path.join(PUBLIC_DIR, 'admin.html'));
       return;
+    }
+
+    // ROOT MARKETING VERIFICATION FILES (e.g. /ads.txt, /google12345.html, /.well-known/...)
+    {
+      const data = loadStoreData();
+      const vFiles = data.siteSettings?.marketing?.verificationFiles || [];
+      const reqPathClean = pathname.replace(/^\/+/, '');
+      const matchedVf = vFiles.find(f => String(f.fileName || '').replace(/^\/+/, '') === reqPathClean);
+      if (matchedVf) {
+        const vfExt = path.extname(matchedVf.fileName || '').toLowerCase();
+        const vfMime = MIME_MAP[vfExt] || 'text/plain; charset=utf-8';
+        res.writeHead(200, { 'Content-Type': vfMime, 'Cache-Control': 'no-store' });
+        res.end(String(matchedVf.content || ''));
+        return;
+      }
     }
 
     // STATIC ASSETS

@@ -113,70 +113,40 @@
     </div>
   </header>
 
-  <!-- 3. EDITORIAL VIDEO & IMAGE HERO BANNER + CIZGIBUTIK-STYLE BANNER-TOP CAROUSEL -->
-  <section class="relative overflow-hidden bg-gradient-to-b from-white via-alabaster to-alabaster pt-5 sm:pt-7 pb-6 border-b border-line editorial-grid-bg">
+  <!-- 3. CINEMATIC BACKGROUND VIDEO BANNER + CIZGIBUTIK-STYLE PRODUCT CAROUSEL -->
+  <section class="relative overflow-hidden bg-gradient-to-b from-white via-alabaster to-alabaster pt-4 sm:pt-6 pb-6 border-b border-line editorial-grid-bg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
 
-      <!-- 3A. TOP CINEMATIC VIDEO & IMAGE HERO BANNER SLIDER -->
-      <div id="topMediaHeroWrapper" onmouseenter="pauseHeroAutoTimer(true)" onmouseleave="pauseHeroAutoTimer(false)" class="relative rounded-3xl overflow-hidden shadow-editorial bg-ink h-[320px] sm:h-[410px] lg:h-[470px] select-none group">
-        <div id="topHeroMediaStage" class="absolute inset-0 w-full h-full"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-black/15 pointer-events-none"></div>
-        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25 pointer-events-none"></div>
+      <!-- 3A. CAMPAIGN VALUE BANNER + BACKGROUND VIDEO STAGE + PRODUCT CAROUSEL -->
+      <div id="carouselBackBannerWrap" onmouseenter="pauseHeroAutoTimer(true)" onmouseleave="pauseHeroAutoTimer(false)" class="bg-ink text-white rounded-3xl p-5 sm:p-7 lg:p-8 shadow-editorial relative overflow-hidden">
+        <!-- Dynamic Full-Bleed Background Video / Image Stage -->
+        <div id="carouselBannerBgStage" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden"></div>
+        <div id="carouselBannerDarkOverlay" class="absolute inset-0 pointer-events-none transition-opacity duration-500" style="background: linear-gradient(90deg, rgba(12,12,14,0.86) 0%, rgba(12,12,14,0.68) 46%, rgba(12,12,14,0.42) 100%);"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25 pointer-events-none"></div>
+        <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-bronze-500/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none"></div>
 
-        <!-- Top Controls -->
-        <div class="absolute top-3.5 sm:top-5 left-4 sm:left-7 right-4 sm:right-7 z-20 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span id="topHeroTypePill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emeraldLux-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur">
-              ▶ VİDEO HERO
+        <!-- Top Background Video Controls & Slide Switcher Bar -->
+        <div id="carouselBgControlsBar" class="relative z-20 flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/15">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="carouselBgTypePill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emeraldLux-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur">
+              ▶ ARKA PLAN VİDEO
             </span>
-            <span id="topHeroTagPill" class="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-semibold backdrop-blur border border-white/15">
+            <span id="carouselBgTagPill" class="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-semibold backdrop-blur border border-white/15">
               2026 KOLEKSİYONU
             </span>
           </div>
 
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <button type="button" id="topHeroPlayBtn" onclick="toggleTopHeroPlay()" class="hidden px-2.5 py-1.5 rounded-full bg-black/55 hover:bg-black/80 text-white text-[11px] font-bold backdrop-blur border border-white/15 transition cursor-pointer">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div id="carouselBgDotsBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+            <button type="button" id="carouselBgPlayBtn" onclick="toggleTopHeroPlay()" class="hidden px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/80 text-white text-[11px] font-bold backdrop-blur border border-white/20 transition cursor-pointer">
               ⏸ Duraklat
             </button>
-            <button type="button" id="topHeroMuteBtn" onclick="toggleTopHeroMute()" class="hidden px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/80 text-white text-[11px] font-bold backdrop-blur border border-white/15 transition cursor-pointer">
+            <button type="button" id="carouselBgMuteBtn" onclick="toggleTopHeroMute()" class="hidden px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/80 text-white text-[11px] font-bold backdrop-blur border border-white/20 transition cursor-pointer">
               🔇 Sesi Aç
             </button>
           </div>
         </div>
-
-        <!-- Editorial Copy -->
-        <div class="relative z-10 h-full flex flex-col justify-end pb-14 sm:pb-16 px-5 sm:px-8 lg:px-12 max-w-3xl">
-          <div class="space-y-2.5 sm:space-y-3.5">
-            <h2 id="topHeroHeading" class="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-[1.08]"></h2>
-            <p id="topHeroDescription" class="text-xs sm:text-base text-white/85 max-w-xl leading-relaxed line-clamp-2 sm:line-clamp-none"></p>
-            <div class="flex flex-wrap items-center gap-2.5 pt-1">
-              <button type="button" onclick="triggerHeroSlideCta()" class="px-5 sm:px-6 py-2.5 sm:py-3 rounded-2xl bg-white text-ink hover:bg-bronze-100 font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer flex items-center gap-2">
-                <span id="topHeroCtaLabel">Koleksiyonu Keşfet</span>
-                <span>↓</span>
-              </button>
-              <a href="#siparis-bolumu" class="px-4 py-2.5 sm:py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur font-bold text-xs sm:text-sm transition">
-                Şeffaf Kargo ile Hızlı Sipariş
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bottom Slide Selector Pills & Arrows -->
-        <div class="absolute bottom-3.5 sm:bottom-5 left-4 sm:left-7 right-4 sm:right-7 z-20 flex items-center justify-between gap-3">
-          <div id="topHeroDotsBar" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar"></div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="stepTopHeroSlide(-1)" aria-label="Önceki Hero" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white text-white hover:text-ink border border-white/20 backdrop-blur flex items-center justify-center font-bold text-lg transition cursor-pointer">‹</button>
-            <button type="button" onclick="stepTopHeroSlide(1)" aria-label="Sonraki Hero" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white text-white hover:text-ink border border-white/20 backdrop-blur flex items-center justify-center font-bold text-lg transition cursor-pointer">›</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3B. CAMPAIGN VALUE BANNER + CIZGIBUTIK-STYLE BANNER-TOP PRODUCT CAROUSEL -->
-      <div class="bg-ink text-white rounded-3xl p-5 sm:p-7 lg:p-8 shadow-editorial relative overflow-hidden">
-        <img id="bannerAmbientBgImg" src="" alt="" class="absolute right-0 top-0 bottom-0 w-full lg:w-3/5 h-full object-cover opacity-20 mix-blend-luminosity pointer-events-none transition-all duration-700" />
-        <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/95 to-ink/65 pointer-events-none"></div>
-        <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-bronze-500/25 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none"></div>
 
         <div id="campaignBannerGrid" class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-center">
           <div id="campaignBannerLeftCol" class="lg:col-span-5 space-y-3.5">
@@ -825,13 +795,10 @@
           STORE.campaigns.forEach(c => { boxSelectionsByCampaign[c.id] = []; });
         }
 
-        // Visibility of Top Hero & Banner-Overlay Carousel
-        const heroWrap = document.getElementById('topMediaHeroWrapper');
-        if (s.showTopHeroBanner === false || !STORE.heroBanners || STORE.heroBanners.length === 0) {
-          heroWrap.classList.add('hidden');
-        } else {
-          heroWrap.classList.remove('hidden');
-          renderTopHeroBanner();
+        // Sync initial background video slide with first active campaign if matched
+        if (Array.isArray(STORE.heroBanners) && STORE.heroBanners.length > 0 && activeCampaignId) {
+          const matchedIdx = STORE.heroBanners.findIndex(b => b.targetCampaignId === activeCampaignId);
+          if (matchedIdx !== -1) activeTopHeroIdx = matchedIdx;
         }
 
         const rightCarouselCol = document.getElementById('bannerOverlayRightCol');
@@ -911,82 +878,165 @@
     }
 
     // =========================================================================
-    // TOP HERO BANNER SLIDER
+    // CAROUSEL BACK-BANNER VIDEO & MEDIA STAGE
     // =========================================================================
-    function renderTopHeroBanner() {
-      const list = STORE.heroBanners || [];
-      if (list.length === 0) return;
-      if (activeTopHeroIdx >= list.length) activeTopHeroIdx = 0;
-      if (activeTopHeroIdx < 0) activeTopHeroIdx = list.length - 1;
+    let currentCarouselBgKey = '';
 
-      const slide = list[activeTopHeroIdx];
-      const stage = document.getElementById('topHeroMediaStage');
-      const typePill = document.getElementById('topHeroTypePill');
-      const tagPill = document.getElementById('topHeroTagPill');
-      const muteBtn = document.getElementById('topHeroMuteBtn');
-      const playBtn = document.getElementById('topHeroPlayBtn');
+    function renderCarouselBackBannerMedia() {
+      const s = STORE.siteSettings || {};
+      const camp = getActiveCampaign();
+      const stage = document.getElementById('carouselBannerBgStage');
+      const controlsBar = document.getElementById('carouselBgControlsBar');
+      const darkOverlay = document.getElementById('carouselBannerDarkOverlay');
+      if (!stage) return;
 
-      if (slide.type === 'video') {
-        stage.innerHTML = `<video id="topHeroVideoEl" src="${esc(slide.url)}" ${slide.poster ? `poster="${esc(slide.poster)}"` : ''} ${topHeroPaused ? '' : 'autoplay'} ${topHeroMuted ? 'muted' : ''} loop playsinline class="w-full h-full object-cover"></video>`;
-        typePill.textContent = `▶ ${activeTopHeroIdx + 1}. SIRA VİDEO HERO`;
-        typePill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emeraldLux-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur';
-        muteBtn.classList.remove('hidden');
-        playBtn.classList.remove('hidden');
-        muteBtn.textContent = topHeroMuted ? '🔇 Sesi Aç' : '🔊 Sesi Kapat';
-        playBtn.textContent = topHeroPaused ? '▶ Oynat' : '⏸ Duraklat';
-      } else {
-        stage.innerHTML = `<img src="${esc(slide.url)}" alt="${esc(slide.title)}" class="w-full h-full object-cover transition-transform duration-700 scale-[1.01] group-hover:scale-105" />`;
-        typePill.textContent = `🖼️ ${activeTopHeroIdx + 1}. SIRA GÖRSEL HERO`;
-        typePill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-bronze-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur';
-        muteBtn.classList.add('hidden');
-        playBtn.classList.add('hidden');
+      const opacityPct = s.carouselBgOverlayOpacity !== undefined ? Math.min(92, Math.max(20, Number(s.carouselBgOverlayOpacity))) : 66;
+      if (darkOverlay) {
+        const leftAlpha = Math.min(0.94, (opacityPct + 18) / 100).toFixed(2);
+        const midAlpha = (opacityPct / 100).toFixed(2);
+        const rightAlpha = Math.max(0.22, (opacityPct - 24) / 100).toFixed(2);
+        darkOverlay.style.background = `linear-gradient(90deg, rgba(12,12,14,${leftAlpha}) 0%, rgba(12,12,14,${midAlpha}) 48%, rgba(12,12,14,${rightAlpha}) 100%)`;
       }
 
-      tagPill.textContent = slide.tag || 'ÖZEL KOLEKSİYON';
-      document.getElementById('topHeroHeading').innerHTML = `${esc(slide.title || '')} ${slide.titleItalic ? `<span class="font-serif italic font-normal text-bronze-200">${esc(slide.titleItalic)}</span>` : ''}`;
-      document.getElementById('topHeroDescription').textContent = slide.desc || '';
-      document.getElementById('topHeroCtaLabel').textContent = slide.ctaText || 'Koleksiyonu İncele';
+      if (s.showCarouselBgVideo === false) {
+        stage.innerHTML = '';
+        currentCarouselBgKey = '';
+        if (controlsBar) controlsBar.classList.add('hidden');
+        return;
+      }
 
-      document.getElementById('topHeroDotsBar').innerHTML = list.map((b, idx) => `
-        <button type="button" onclick="goToTopHeroSlide(${idx})" class="px-3 py-1.5 rounded-full text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${idx === activeTopHeroIdx ? 'bg-white text-ink shadow-md' : 'bg-black/45 hover:bg-black/70 text-white/90 border border-white/15 backdrop-blur'}">
-          <span class="font-mono">${String(idx + 1).padStart(2, '0')}</span>
-          <span>${b.type === 'video' ? '▶ Video' : '🖼️ Resim'}</span>
-        </button>
-      `).join('');
+      // Build effective background slide list (campaign custom bgVideoUrl overrides or prepends if set)
+      const baseList = (STORE.heroBanners || []).filter(b => b && b.url);
+      let activeSlide = null;
+      let showDots = false;
+
+      if (camp && camp.bgVideoUrl && String(camp.bgVideoUrl).trim()) {
+        const rawUrl = String(camp.bgVideoUrl).trim();
+        const isImg = /\.(jpe?g|png|webp|avif|gif)(\?|$)/i.test(rawUrl) && camp.bgMediaType !== 'video';
+        activeSlide = {
+          type: camp.bgMediaType || (isImg ? 'image' : 'video'),
+          url: rawUrl,
+          poster: camp.bgPosterUrl || (camp.products?.[0] ? getProductThumb(camp.products[0]) : ''),
+          tag: camp.badge || 'KAMPANYA ARKA PLAN VİDEOSU'
+        };
+      } else if (baseList.length > 0) {
+        if (activeTopHeroIdx >= baseList.length) activeTopHeroIdx = 0;
+        if (activeTopHeroIdx < 0) activeTopHeroIdx = baseList.length - 1;
+        activeSlide = baseList[activeTopHeroIdx];
+        showDots = baseList.length > 1;
+      } else if (camp && camp.products?.[0]) {
+        activeSlide = {
+          type: 'image',
+          url: getProductThumb(camp.products[0]),
+          poster: '',
+          tag: camp.badge || 'KOLEKSİYON'
+        };
+      }
+
+      if (!activeSlide) {
+        stage.innerHTML = '';
+        currentCarouselBgKey = '';
+        if (controlsBar) controlsBar.classList.add('hidden');
+        return;
+      }
+
+      if (controlsBar) controlsBar.classList.remove('hidden');
+
+      const nextKey = `${activeSlide.type}|${activeSlide.url}|${activeSlide.poster || ''}`;
+      if (currentCarouselBgKey !== nextKey) {
+        currentCarouselBgKey = nextKey;
+        if (activeSlide.type === 'video') {
+          stage.innerHTML = `<video id="carouselBgVideoEl" src="${esc(activeSlide.url)}" ${activeSlide.poster ? `poster="${esc(activeSlide.poster)}"` : ''} ${topHeroPaused ? '' : 'autoplay'} ${topHeroMuted ? 'muted' : ''} loop playsinline class="w-full h-full object-cover scale-[1.01] transition-opacity duration-500"></video>`;
+        } else {
+          stage.innerHTML = `<img src="${esc(activeSlide.url)}" alt="" class="w-full h-full object-cover scale-[1.02] transition-all duration-700" />`;
+        }
+      } else if (activeSlide.type === 'video') {
+        const existingVid = document.getElementById('carouselBgVideoEl');
+        if (existingVid) existingVid.muted = topHeroMuted;
+      }
+
+      const typePill = document.getElementById('carouselBgTypePill');
+      const tagPill = document.getElementById('carouselBgTagPill');
+      const muteBtn = document.getElementById('carouselBgMuteBtn');
+      const playBtn = document.getElementById('carouselBgPlayBtn');
+      const dotsBar = document.getElementById('carouselBgDotsBar');
+
+      if (activeSlide.type === 'video') {
+        if (typePill) {
+          typePill.textContent = '▶ ARKA PLAN VİDEO BANNER';
+          typePill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emeraldLux-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur';
+        }
+        if (muteBtn) {
+          muteBtn.classList.remove('hidden');
+          muteBtn.textContent = topHeroMuted ? '🔇 Sesi Aç' : '🔊 Sesi Kapat';
+        }
+        if (playBtn) {
+          playBtn.classList.remove('hidden');
+          playBtn.textContent = topHeroPaused ? '▶ Oynat' : '⏸ Duraklat';
+        }
+      } else {
+        if (typePill) {
+          typePill.textContent = '🖼️ ARKA PLAN BANNER';
+          typePill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-bronze-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur';
+        }
+        if (muteBtn) muteBtn.classList.add('hidden');
+        if (playBtn) playBtn.classList.add('hidden');
+      }
+
+      if (tagPill) {
+        tagPill.textContent = activeSlide.tag || (camp?.tabTitle || '2026 KOLEKSİYONU');
+      }
+
+      if (dotsBar) {
+        if (showDots) {
+          dotsBar.innerHTML = baseList.map((b, idx) => `
+            <button type="button" onclick="goToTopHeroSlide(${idx})" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition flex items-center gap-1 shrink-0 cursor-pointer ${idx === activeTopHeroIdx ? 'bg-white text-ink shadow-sm' : 'bg-black/45 hover:bg-black/75 text-white/90 border border-white/20 backdrop-blur'}">
+              <span class="font-mono">${String(idx + 1).padStart(2, '0')}</span>
+              <span>${b.type === 'video' ? '▶' : '🖼️'}</span>
+            </button>
+          `).join('');
+        } else {
+          dotsBar.innerHTML = '';
+        }
+      }
     }
 
-    function goToTopHeroSlide(idx) { topHeroPaused = false; activeTopHeroIdx = idx; renderTopHeroBanner(); }
+    function goToTopHeroSlide(idx) {
+      topHeroPaused = false;
+      activeTopHeroIdx = idx;
+      renderCarouselBackBannerMedia();
+    }
     function stepTopHeroSlide(delta) {
-      const list = STORE.heroBanners || [];
+      const list = (STORE.heroBanners || []).filter(b => b && b.url);
       if (list.length === 0) return;
       topHeroPaused = false;
       activeTopHeroIdx = (activeTopHeroIdx + delta + list.length) % list.length;
-      renderTopHeroBanner();
+      renderCarouselBackBannerMedia();
     }
     function toggleTopHeroMute() {
       topHeroMuted = !topHeroMuted;
-      const v = document.getElementById('topHeroVideoEl');
+      const v = document.getElementById('carouselBgVideoEl');
       if (v) v.muted = topHeroMuted;
-      document.getElementById('topHeroMuteBtn').textContent = topHeroMuted ? '🔇 Sesi Aç' : '🔊 Sesi Kapat';
+      const btn = document.getElementById('carouselBgMuteBtn');
+      if (btn) btn.textContent = topHeroMuted ? '🔇 Sesi Aç' : '🔊 Sesi Kapat';
     }
     function toggleTopHeroPlay() {
-      const v = document.getElementById('topHeroVideoEl');
+      const v = document.getElementById('carouselBgVideoEl');
       if (!v) return;
       if (v.paused) { v.play(); topHeroPaused = false; } else { v.pause(); topHeroPaused = true; }
-      document.getElementById('topHeroPlayBtn').textContent = topHeroPaused ? '▶ Oynat' : '⏸ Duraklat';
-    }
-    function triggerHeroSlideCta() {
-      const slide = (STORE.heroBanners || [])[activeTopHeroIdx];
-      if (slide && slide.targetCampaignId && STORE.campaigns.some(c => c.id === slide.targetCampaignId)) {
-        selectCampaign(slide.targetCampaignId);
-      }
-      document.getElementById('urun-koleksiyonu').scrollIntoView({ behavior: 'smooth' });
+      const btn = document.getElementById('carouselBgPlayBtn');
+      if (btn) btn.textContent = topHeroPaused ? '▶ Oynat' : '⏸ Duraklat';
     }
     function pauseHeroAutoTimer(p) { topHeroHoverPaused = p; }
     setInterval(() => {
-      if (topHeroHoverPaused || !topHeroMuted || topHeroPaused || (STORE.heroBanners || []).length < 2) return;
+      const s = STORE.siteSettings || {};
+      if (s.carouselBgAutoRotate === false) return;
+      const camp = getActiveCampaign();
+      if (camp && camp.bgVideoUrl) return;
+      const list = (STORE.heroBanners || []).filter(b => b && b.url);
+      if (topHeroHoverPaused || !topHeroMuted || topHeroPaused || list.length < 2) return;
       stepTopHeroSlide(1);
-    }, 8000);
+    }, 9000);
 
     // =========================================================================
     // BUNDLE SELECTION & STRICT LIMIT LOGIC
@@ -1002,6 +1052,13 @@
       if (preferredGlobalSize && !(camp.sizes || []).includes(preferredGlobalSize)) {
         preferredGlobalSize = '';
       }
+      if (changed && Array.isArray(STORE.heroBanners)) {
+        const matchedIdx = STORE.heroBanners.findIndex(b => b && b.url && b.targetCampaignId === campId);
+        if (matchedIdx !== -1) {
+          activeTopHeroIdx = matchedIdx;
+          topHeroPaused = false;
+        }
+      }
       renderAll();
       if (changed) {
         const track = document.getElementById('bannerOverlayCarousel');
@@ -1015,13 +1072,31 @@
       track.scrollBy({ left: dir * Math.max(210, Math.round(track.clientWidth * 0.72)), behavior: 'smooth' });
     }
 
+    function getProductRegularPrice(camp, prod) {
+      return (prod && Number(prod.regularPrice) > 0) ? Number(prod.regularPrice) : (Number(camp?.singleRegularPrice) || 0);
+    }
+
+    function getProductBundleUnitPrice(camp, prod) {
+      if (prod && Number(prod.bundleUnitPrice) > 0) return Number(prod.bundleUnitPrice);
+      const req = Math.max(1, Number(camp?.requiredQty) || 1);
+      return (Number(camp?.bundlePrice) || 0) / req;
+    }
+
+    function getProductSizes(camp, prod) {
+      if (prod && Array.isArray(prod.sizes) && prod.sizes.length > 0) return prod.sizes;
+      return Array.isArray(camp?.sizes) ? camp.sizes : [];
+    }
+
     function setGlobalSize(size) {
       const camp = getActiveCampaign();
       if (!camp) return;
       preferredGlobalSize = (preferredGlobalSize === size) ? '' : size;
       if (preferredGlobalSize) {
-        camp.products.forEach(p => { cardSizes[p.id] = preferredGlobalSize; });
-        showToast(`Tüm ürünlerde "${preferredGlobalSize}" beden hazır seçildi`);
+        camp.products.forEach(p => {
+          const pSizes = getProductSizes(camp, p);
+          if (pSizes.includes(preferredGlobalSize)) cardSizes[p.id] = preferredGlobalSize;
+        });
+        showToast(`Uygun ürünlerde "${preferredGlobalSize}" beden hazır seçildi`);
       }
       renderAll();
     }
@@ -1139,8 +1214,7 @@
       document.getElementById('heroSoldCount').textContent = (camp.soldLast24h || 150) + ' kutu';
       document.getElementById('activePacksCountBadge').textContent = `${STORE.campaigns.length} Aktif Kutu Fırsatı`;
 
-      const ambientImg = document.getElementById('bannerAmbientBgImg');
-      if (ambientImg && camp.products[0]) ambientImg.src = getProductThumb(camp.products[0]);
+      renderCarouselBackBannerMedia();
       document.getElementById('bannerCarouselHeaderTitle').textContent = (camp.tabTitle || '') + ' VİTRİN ÜRÜNLERİ';
       document.getElementById('bannerCarouselCountPill').textContent = `${camp.products.length} Model • Kaydırın →`;
 
@@ -1183,12 +1257,18 @@
       const shipLabel = STORE.siteSettings.shippingStripLabel || 'ŞEFFAF & HIZLI KARGO';
 
       track.innerHTML = camp.products.map(prod => {
-        const selectedForThisCard = cardSizes[prod.id] || preferredGlobalSize || '';
+        const prodSizes = getProductSizes(camp, prod);
+        const rawSelSize = cardSizes[prod.id] || preferredGlobalSize || '';
+        const selectedForThisCard = prodSizes.includes(rawSelSize) ? rawSelSize : '';
         const inBoxCount = items.filter(x => x.productId === prod.id).length;
         const isPassiveCard = isBoxFull && inBoxCount === 0;
         const mediaList = (prod.media && prod.media.length > 0) ? prod.media : [{ type: 'image', url: prod.img }];
         const activeIdx = Math.min(cardMediaIndex[prod.id] || 0, mediaList.length - 1);
         const activeMedia = mediaList[activeIdx];
+        const prodRegular = getProductRegularPrice(camp, prod);
+        const prodUnitNum = getProductBundleUnitPrice(camp, prod);
+        const prodUnitText = formatTL(prodUnitNum);
+        const prodDiscPct = prodRegular > 0 ? Math.max(0, Math.round(((prodRegular - prodUnitNum) / prodRegular) * 100)) : discPct;
 
         return `
           <div class="w-[186px] sm:w-[202px] shrink-0 bg-white text-ink rounded-2xl p-1.5 shadow-2xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emerald-400/50' : 'border-white/90'} ${isPassiveCard ? 'opacity-55 grayscale-[35%]' : ''} flex flex-col justify-between transition-all duration-300">
@@ -1199,7 +1279,7 @@
                   : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" loading="lazy" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'hover:scale-105 cursor-pointer'} transition-transform duration-500" />`
                 }
                 <div class="absolute top-2 left-2 w-10 h-10 rounded-full bg-ink/90 text-white flex flex-col items-center justify-center leading-none shadow-md pointer-events-none">
-                  <span class="text-[11px] font-extrabold font-mono">%${discPct}</span>
+                  <span class="text-[11px] font-extrabold font-mono">%${prodDiscPct}</span>
                   <span class="text-[8px] text-white/80 mt-0.5">indirim</span>
                 </div>
                 ${inBoxCount > 0
@@ -1212,17 +1292,17 @@
               <h3 onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="text-[11px] sm:text-xs font-semibold text-ink text-center line-clamp-2 leading-snug mt-2 px-1 min-h-[32px] ${isPassiveCard ? '' : 'cursor-pointer hover:text-bronze-600'}">${esc(prod.title)}</h3>
 
               <div class="flex items-center justify-center gap-1.5 mt-1.5 px-1">
-                <span class="px-1.5 py-0.5 rounded bg-emeraldLux-600 text-white text-[10px] font-extrabold font-mono leading-none">%${discPct}</span>
+                <span class="px-1.5 py-0.5 rounded bg-emeraldLux-600 text-white text-[10px] font-extrabold font-mono leading-none">%${prodDiscPct}</span>
                 <div class="leading-tight text-left">
-                  <div class="text-[10px] text-neutral-400 line-through font-mono">${formatTL(camp.singleRegularPrice)}</div>
-                  <div class="text-xs sm:text-[13px] font-extrabold font-mono text-emeraldLux-600">${unitCostText}</div>
+                  <div class="text-[10px] text-neutral-400 line-through font-mono">${formatTL(prodRegular)}</div>
+                  <div class="text-xs sm:text-[13px] font-extrabold font-mono text-emeraldLux-600">${prodUnitText}</div>
                 </div>
               </div>
             </div>
 
             <div class="mt-2 pt-1.5 border-t border-line/70 space-y-1.5">
               <div class="flex items-center justify-center gap-1 flex-wrap ${isBoxFull ? 'opacity-45 pointer-events-none' : ''}">
-                ${(camp.sizes || []).map(sz => `
+                ${prodSizes.map(sz => `
                   <button type="button" ${isBoxFull ? 'disabled' : ''} onclick="chooseCardSize('${esc(prod.id)}', '${esc(sz)}')" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border transition ${selectedForThisCard === sz ? 'bg-ink text-white border-ink' : 'bg-alabaster text-ink border-line hover:border-ink'} cursor-pointer">${esc(sz)}</button>
                 `).join('')}
               </div>
@@ -1336,13 +1416,17 @@
       const unitCost = formatTL(camp.bundlePrice / camp.requiredQty);
 
       document.getElementById('productsGrid').innerHTML = camp.products.map(prod => {
-        const selectedForThisCard = cardSizes[prod.id] || preferredGlobalSize || '';
+        const prodSizes = getProductSizes(camp, prod);
+        const rawSelSize = cardSizes[prod.id] || preferredGlobalSize || '';
+        const selectedForThisCard = prodSizes.includes(rawSelSize) ? rawSelSize : '';
         const inBoxCount = items.filter(x => x.productId === prod.id).length;
         const isPassiveCard = isBoxFull && inBoxCount === 0;
         const mediaList = (prod.media && prod.media.length > 0) ? prod.media : [{ type: 'image', url: prod.img }];
         const activeIdx = Math.min(cardMediaIndex[prod.id] || 0, mediaList.length - 1);
         const activeMedia = mediaList[activeIdx];
         const videoSlotIdx = mediaList.findIndex(m => m.type === 'video');
+        const prodRegular = getProductRegularPrice(camp, prod);
+        const prodUnitCost = formatTL(getProductBundleUnitPrice(camp, prod));
 
         return `
           <article class="group bg-white rounded-2xl sm:rounded-3xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emeraldLux-600/15' : 'border-line'} ${isPassiveCard ? 'opacity-50 grayscale-[35%] select-none' : 'hover:shadow-editorial'} overflow-hidden shadow-card transition-all duration-300 flex flex-col">
@@ -1383,7 +1467,7 @@
               </div>
 
               <div class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-1 rounded-xl bg-ink/85 backdrop-blur text-white text-[10px] sm:text-[11px] font-mono font-semibold">
-                Kutuyla: <strong class="text-emerald-300">${unitCost}</strong>
+                Kutuyla: <strong class="text-emerald-300">${prodUnitCost}</strong>
               </div>
             </div>
 
@@ -1391,7 +1475,7 @@
               <div>
                 <div class="flex items-center justify-between gap-1 text-[11px] text-neutral-500 font-medium">
                   <span>Renk: <strong class="text-ink">${esc(prod.color)}</strong></span>
-                  <span class="line-through font-mono">${formatTL(camp.singleRegularPrice)}</span>
+                  <span class="line-through font-mono">${formatTL(prodRegular)}</span>
                 </div>
                 <h3 onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="text-xs sm:text-sm font-bold text-ink mt-1 line-clamp-2 leading-snug ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer hover:text-bronze-600'} transition">${esc(prod.title)}</h3>
               </div>
@@ -1405,8 +1489,8 @@
                       : (selectedForThisCard ? `<span class="text-[10px] font-mono font-bold text-emeraldLux-600">${esc(selectedForThisCard)} Seçili</span>` : `<span class="text-[10px] text-bronze-600 font-semibold">Seçiniz</span>`)
                     }
                   </div>
-                  <div class="grid grid-cols-${Math.min((camp.sizes || []).length, 5)} gap-1">
-                    ${(camp.sizes || []).map(sz => `
+                  <div class="grid grid-cols-${Math.max(1, Math.min(prodSizes.length, 5))} gap-1">
+                    ${prodSizes.map(sz => `
                       <button type="button" ${isBoxFull ? 'disabled' : ''} onclick="chooseCardSize('${esc(prod.id)}', '${esc(sz)}')" class="py-1.5 rounded-lg text-[11px] font-mono font-bold transition ${selectedForThisCard === sz ? 'bg-ink text-white shadow-2xs' : 'bg-white text-ink hover:bg-sand border border-line/70'} ${isBoxFull ? 'cursor-not-allowed' : 'cursor-pointer'}">${esc(sz)}</button>
                     `).join('')}
                   </div>
@@ -1552,12 +1636,14 @@
       if (!prod) return;
       activeQvProduct = prod;
       activeQvMediaIdx = Math.max(0, Math.min(initialSlideIdx || 0, (prod.media?.length || 1) - 1));
-      activeQvSize = cardSizes[prod.id] || preferredGlobalSize || camp.sizes[1] || camp.sizes[0];
+      const prodSizes = getProductSizes(camp, prod);
+      const rawSel = cardSizes[prod.id] || preferredGlobalSize;
+      activeQvSize = (rawSel && prodSizes.includes(rawSel)) ? rawSel : (prodSizes[1] || prodSizes[0] || '');
 
       document.getElementById('qvTitle').textContent = prod.title;
       document.getElementById('qvDesc').textContent = prod.desc || '';
-      document.getElementById('qvUnitCampaignPrice').textContent = 'Kutu İçi Adet: ' + formatTL(camp.bundlePrice / camp.requiredQty);
-      document.getElementById('qvOldSinglePrice').textContent = 'Tekil: ' + formatTL(camp.singleRegularPrice);
+      document.getElementById('qvUnitCampaignPrice').textContent = 'Kutu İçi Adet: ' + formatTL(getProductBundleUnitPrice(camp, prod));
+      document.getElementById('qvOldSinglePrice').textContent = 'Tekil: ' + formatTL(getProductRegularPrice(camp, prod));
 
       renderQvGallery();
       renderQvSizes();
@@ -1648,7 +1734,8 @@
     }
     function renderQvSizes() {
       const camp = getActiveCampaign();
-      document.getElementById('qvSizes').innerHTML = (camp?.sizes || []).map(sz => `
+      const prodSizes = getProductSizes(camp, activeQvProduct);
+      document.getElementById('qvSizes').innerHTML = prodSizes.map(sz => `
         <button type="button" onclick="activeQvSize='${esc(sz)}'; renderQvSizes();" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold border transition cursor-pointer ${activeQvSize === sz ? 'bg-ink text-white border-ink' : 'bg-alabaster text-ink border-line'}">${esc(sz)}</button>
       `).join('');
     }
@@ -1758,6 +1845,8 @@
         const payload = await res.json();
         const ord = payload.order;
 
+        fireMarketingPurchaseEvents(ord);
+
         document.getElementById('successOrderCode').textContent = `Sipariş No: #${ord.id} • Alıcı: ${ord.customerName} (${ord.district}/${ord.city})`;
         document.getElementById('successBoxManifest').innerHTML = `
           <div class="font-extrabold text-ink border-b border-line pb-1.5 mb-2">${esc(ord.campaignTitle)} (${ord.items.length} Ürün — Toplam ${formatTL(ord.grandTotal)})</div>
@@ -1776,6 +1865,58 @@
         showToast('Sipariş gönderilirken bir hata oluştu', '⚠️');
       } finally {
         btn.disabled = false;
+      }
+    }
+
+    function fireMarketingPurchaseEvents(ord) {
+      try {
+        const mkt = STORE?.siteSettings?.marketing || {};
+        const total = Number(ord.grandTotal) || 0;
+        const ids = (ord.items || []).map(i => i.productId || i.title);
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'purchase',
+          ecommerce: {
+            transaction_id: ord.id,
+            value: total,
+            currency: 'TRY',
+            items: (ord.items || []).map(it => ({ item_id: it.productId, item_name: it.title, item_variant: it.size, quantity: 1 }))
+          }
+        });
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'Purchase', { value: total, currency: 'TRY', content_ids: ids, content_type: 'product', num_items: ids.length });
+        }
+        if (typeof window.gtag === 'function') {
+          if (mkt.googleAnalytics?.enabled) {
+            window.gtag('event', 'purchase', { transaction_id: ord.id, value: total, currency: 'TRY' });
+          }
+          if (mkt.googleAds?.enabled && mkt.googleAds?.conversionId && mkt.googleAds?.purchaseLabel) {
+            window.gtag('event', 'conversion', {
+              send_to: `${mkt.googleAds.conversionId.trim()}/${mkt.googleAds.purchaseLabel.trim()}`,
+              value: total,
+              currency: 'TRY',
+              transaction_id: ord.id
+            });
+          }
+        }
+        if (typeof window.ttq === 'object' && typeof window.ttq.track === 'function') {
+          window.ttq.track('CompletePayment', { content_id: ord.campaignId || ord.id, value: total, currency: 'TRY', quantity: ids.length });
+        }
+        if (mkt.scripts?.enabled !== false && mkt.scripts?.checkoutConversion) {
+          const rendered = String(mkt.scripts.checkoutConversion)
+            .replace(/\{\{\s*order_id\s*\}\}/gi, String(ord.id))
+            .replace(/\{\{\s*total\s*\}\}/gi, String(total));
+          const container = document.createElement('div');
+          container.innerHTML = rendered;
+          container.querySelectorAll('script').forEach(oldScript => {
+            const s = document.createElement('script');
+            Array.from(oldScript.attributes).forEach(attr => s.setAttribute(attr.name, attr.value));
+            s.textContent = oldScript.textContent;
+            document.body.appendChild(s);
+          });
+        }
+      } catch (err) {
+        console.warn('Marketing event warning:', err);
       }
     }
 

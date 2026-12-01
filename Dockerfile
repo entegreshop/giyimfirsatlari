@@ -9,6 +9,8 @@ COPY package.json ./
 COPY server.js ./
 COPY default-data.js ./
 COPY public/ ./public/
+COPY data/store-data.json ./seed-data/store-data.json
+COPY data/uploads/ ./seed-data/uploads/
 
 RUN mkdir -p /app/data/uploads
 
