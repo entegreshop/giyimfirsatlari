@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { DEFAULT_STORE_DATA } = require('./default-data');
 
 const PORT = process.env.PORT || 3098;
@@ -488,12 +489,235 @@ function serveStaticFile(req, res, filePath) {
     return;
   }
 
+  const isLongCache = ['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.woff2', '.mp4', '.webm'].includes(ext);
   res.writeHead(200, {
     'Content-Type': contentType,
     'Content-Length': stat.size,
-    'Cache-Control': (ext === '.html' || ext === '.js') ? 'no-store' : 'public, max-age=3600'
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': (ext === '.html' || ext === '.js') ? 'no-store' : (isLongCache ? 'public, max-age=2592000, immutable' : 'public, max-age=3600')
   });
   fs.createReadStream(filePath).pipe(res);
+}
+
+function escapeXmlSeo(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function escapeAttrSeo(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function toAbsUrl(dom, rawUrl) {
+  if (!rawUrl) return `https://${dom}/favicon.svg`;
+  if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
+  return `https://${dom}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+}
+
+function sendCompressed(req, res, statusCode, contentType, bodyStr, extraHeaders = {}) {
+  const buf = Buffer.from(bodyStr, 'utf8');
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  const baseHeaders = {
+    'Content-Type': contentType,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Vary': 'Accept-Encoding',
+    ...extraHeaders
+  };
+  if (acceptEnc.includes('gzip') && buf.length > 512) {
+    const gz = zlib.gzipSync(buf);
+    res.writeHead(statusCode, { ...baseHeaders, 'Content-Encoding': 'gzip', 'Content-Length': gz.length });
+    res.end(gz);
+    return;
+  }
+  res.writeHead(statusCode, { ...baseHeaders, 'Content-Length': buf.length });
+  res.end(buf);
+}
+
+function buildSeoPackage(data, targetCamp = null) {
+  const s = data.siteSettings || {};
+  const dom = s.domain || 'giyimfirsatlari.com';
+  const brandName = s.brandName || 'Giyim Fırsatları';
+  const activeCamps = (data.campaigns || []).filter(c => c.active !== false);
+  const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+  const faqs = Array.isArray(data.faqs) ? data.faqs : [];
+
+  const canonicalUrl = targetCamp ? `https://${dom}/paket/${encodeURIComponent(targetCamp.id)}` : `https://${dom}/`;
+  const firstProdWithImg = (targetCamp ? (targetCamp.products || []) : activeCamps.flatMap(c => c.products || []))
+    .find(p => p && p.active !== false && p.img);
+  const ogImage = toAbsUrl(dom, firstProdWithImg?.img || s.logoUrl || '/favicon.svg');
+
+  const pageTitle = targetCamp
+    ? `${targetCamp.packName || targetCamp.tabTitle} — Sadece ${Number(targetCamp.bundlePrice).toLocaleString('tr-TR')} TL | ${brandName}`
+    : `${brandName} — Kendi Kombin Kutunu Oluştur | Çok Al Az Öde Kadın Giyim`;
+
+  const packNamesSummary = activeCamps.slice(0, 4).map(c => `${c.tabTitle} (${c.bundlePrice} TL)`).join(', ');
+  const pageDesc = targetCamp
+    ? `${targetCamp.tabTitle}: ${targetCamp.requiredQty} adet seçili ürün tek kutuda sadece ${targetCamp.bundlePrice} TL! Renk ve bedenleri özgürce karıştırın, şeffaf kargo ve kapıda ödeme güvencesiyle sipariş verin.`
+    : `${brandName} (${dom}) ile kendi kombin kutunu oluştur! ${packNamesSummary}. İstediğin renk ve bedenleri karıştır, şeffaf kargo ve kapıda ödeme avantajıyla hemen sipariş ver.`;
+
+  const keywords = [
+    'giyim fırsatları', 'giyimfirsatlari.com', 'çok al az öde kadın giyim', 'kendi kutunu oluştur',
+    'kombin kutusu', 'kapıda ödemeli kadın giyim', 'şeffaf kargo giyim', 'ucuz kadın giyim paketleri',
+    ...activeCamps.map(c => c.tabTitle),
+    ...activeCamps.map(c => c.packName)
+  ].filter(Boolean).join(', ');
+
+  const shippingDetails = {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: '0', currency: 'TRY' },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'TR' },
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+      transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' }
+    }
+  };
+
+  const returnPolicy = {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'TR',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 14,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/FreeReturn'
+  };
+
+  const schemaReviews = reviews.slice(0, 6).map(r => ({
+    '@type': 'Review',
+    author: { '@type': 'Person', name: r.name || 'Doğrulanmış Müşteri' },
+    reviewRating: { '@type': 'Rating', ratingValue: '5', bestRating: '5', worstRating: '1' },
+    reviewBody: r.comment || ''
+  }));
+
+  const productSchemas = (targetCamp ? [targetCamp] : activeCamps).map((c, idx) => {
+    const prods = (c.products || []).filter(p => p.active !== false);
+    const images = prods.slice(0, 6).map(p => toAbsUrl(dom, p.img)).filter(Boolean);
+    const campUrl = `https://${dom}/paket/${encodeURIComponent(c.id)}`;
+    return {
+      '@type': 'Product',
+      '@id': `${campUrl}#product`,
+      name: `${c.packName || c.tabTitle} (${c.requiredQty} Adet)`,
+      description: c.heroDesc || `${c.tabTitle} — ${c.requiredQty} adet seçili ürün tek kutuda ${c.bundlePrice} TL.`,
+      sku: c.id,
+      category: 'Kadın Giyim > Çoklu Kombin Kutusu',
+      image: images.length > 0 ? images : [ogImage],
+      brand: { '@type': 'Brand', name: brandName },
+      offers: {
+        '@type': 'Offer',
+        url: campUrl,
+        priceCurrency: 'TRY',
+        price: String(Number(c.bundlePrice) || 0),
+        priceValidUntil: '2027-12-31',
+        itemCondition: 'https://schema.org/NewCondition',
+        availability: 'https://schema.org/InStock',
+        seller: { '@type': 'Organization', name: brandName, url: `https://${dom}/` },
+        shippingDetails,
+        hasMerchantReturnPolicy: returnPolicy
+      },
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: '4.9',
+        reviewCount: String(Math.max(48, (c.soldLast24h || 85) + reviews.length)),
+        bestRating: '5',
+        worstRating: '1'
+      },
+      ...(idx === 0 && schemaReviews.length > 0 ? { review: schemaReviews } : {})
+    };
+  });
+
+  const graph = [
+    {
+      '@type': 'ClothingStore',
+      '@id': `https://${dom}/#organization`,
+      name: brandName,
+      url: `https://${dom}/`,
+      logo: toAbsUrl(dom, s.logoUrl || '/favicon.svg'),
+      image: ogImage,
+      description: pageDesc,
+      priceRange: '₺₺',
+      areaServed: { '@type': 'Country', name: 'Türkiye' },
+      paymentAccepted: 'Kredi Kartı, Banka Kartı, Kapıda Nakit, Kapıda Kredi Kartı',
+      currenciesAccepted: 'TRY'
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `https://${dom}/#website`,
+      url: `https://${dom}/`,
+      name: brandName,
+      inLanguage: 'tr-TR',
+      publisher: { '@id': `https://${dom}/#organization` }
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: targetCamp
+        ? [
+            { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: `https://${dom}/` },
+            { '@type': 'ListItem', position: 2, name: targetCamp.tabTitle, item: canonicalUrl }
+          ]
+        : [
+            { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: `https://${dom}/` }
+          ]
+    },
+    ...productSchemas
+  ];
+
+  if (!targetCamp && activeCamps.length > 0) {
+    graph.push({
+      '@type': 'ItemList',
+      name: `${brandName} Çok Al Az Öde Paketleri`,
+      numberOfItems: activeCamps.length,
+      itemListElement: activeCamps.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.packName || c.tabTitle,
+        url: `https://${dom}/paket/${encodeURIComponent(c.id)}`
+      }))
+    });
+  }
+
+  if (faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: faqs.map(f => ({
+        '@type': 'Question',
+        name: f.q || '',
+        acceptedAnswer: { '@type': 'Answer', text: f.a || '' }
+      }))
+    });
+  }
+
+  const jsonLdStr = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\/script');
+
+  const metaTags = [
+    `<meta name="keywords" content="${escapeAttrSeo(keywords)}" />`,
+    `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
+    `<meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
+    `<meta name="author" content="${escapeAttrSeo(brandName)}" />`,
+    `<meta name="theme-color" content="#121212" />`,
+    `<meta property="og:locale" content="tr_TR" />`,
+    `<meta property="og:description" content="${escapeAttrSeo(pageDesc)}" />`,
+    `<meta property="og:image" content="${escapeAttrSeo(ogImage)}" />`,
+    `<meta property="og:image:alt" content="${escapeAttrSeo(pageTitle)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${escapeAttrSeo(pageTitle)}" />`,
+    `<meta name="twitter:description" content="${escapeAttrSeo(pageDesc)}" />`,
+    `<meta name="twitter:image" content="${escapeAttrSeo(ogImage)}" />`,
+    `<script type="application/ld+json">${jsonLdStr}</script>`,
+    targetCamp ? `<script>window.__INITIAL_CAMPAIGN_ID__=${JSON.stringify(targetCamp.id)};</script>` : ''
+  ].filter(Boolean).join('\n  ');
+
+  // SSR semantic internal links & crawlable bundle summary
+  const seoLinksHtml = activeCamps.map(c => {
+    const unitP = Math.round((Number(c.bundlePrice) || 0) / Math.max(1, Number(c.requiredQty) || 1));
+    return `<a href="/paket/${encodeURIComponent(c.id)}" onclick="event.preventDefault(); selectCampaign('${escapeAttrSeo(c.id)}'); document.getElementById('urun-koleksiyonu')?.scrollIntoView({behavior:'smooth'});" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-alabaster hover:bg-sand border border-line text-xs font-bold text-ink transition">${escapeAttrSeo(c.tabTitle)} · <span class="font-mono text-emeraldLux-600">${Number(c.bundlePrice).toLocaleString('tr-TR')} ₺</span> <span class="text-[10px] text-neutral-500">(Adet ~${unitP} ₺)</span></a>`;
+  }).join(' ');
+
+  return { pageTitle, pageDesc, canonicalUrl, metaTags, seoLinksHtml };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -543,8 +767,29 @@ const server = http.createServer(async (req, res) => {
       const data = loadStoreData();
       const dom = data.siteSettings?.domain || 'giyimfirsatlari.com';
       const now = new Date().toISOString();
-      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-      res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://${dom}/</loc><lastmod>${now}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>\n</urlset>`);
+      const activeCamps = (data.campaigns || []).filter(c => c.active !== false);
+      const urls = [];
+
+      // Home URL + top product images
+      const homeImgs = activeCamps
+        .flatMap(c => (c.products || []).filter(p => p.active !== false && p.img).slice(0, 3))
+        .slice(0, 12)
+        .map(p => `    <image:image><image:loc>${escapeXmlSeo(toAbsUrl(dom, p.img))}</image:loc><image:title>${escapeXmlSeo(p.title)}</image:title></image:image>`)
+        .join('\n');
+      urls.push(`  <url>\n    <loc>https://${dom}/</loc>\n    <lastmod>${now}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n${homeImgs}\n  </url>`);
+
+      // Per-campaign SEO URLs (/paket/:id)
+      for (const c of activeCamps) {
+        const cImgs = (c.products || [])
+          .filter(p => p.active !== false && p.img)
+          .slice(0, 8)
+          .map(p => `    <image:image><image:loc>${escapeXmlSeo(toAbsUrl(dom, p.img))}</image:loc><image:title>${escapeXmlSeo(p.title + ' - ' + (c.tabTitle || ''))}</image:title></image:image>`)
+          .join('\n');
+        urls.push(`  <url>\n    <loc>https://${dom}/paket/${encodeURIComponent(c.id)}</loc>\n    <lastmod>${now}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n${cImgs}\n  </url>`);
+      }
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>`;
+      sendCompressed(req, res, 200, 'application/xml; charset=utf-8', xml, { 'Cache-Control': 'public, max-age=1800' });
       return;
     }
 
@@ -792,17 +1037,33 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // HTML ROUTES (Storefront with SSR Marketing/Verification Injection & Admin)
-    if (pathname === '/' || pathname === '/index.html') {
+    // HTML ROUTES (Storefront with SSR SEO + JSON-LD + Marketing Injection & /paket/:id SEO URLs)
+    if (pathname === '/' || pathname === '/index.html' || pathname.startsWith('/paket/')) {
       const indexPath = path.join(PUBLIC_DIR, 'index.html');
       let html = fs.readFileSync(indexPath, 'utf8');
       const data = loadStoreData();
+      let targetCamp = null;
+      if (pathname.startsWith('/paket/')) {
+        const slug = decodeURIComponent(pathname.replace(/^\/paket\//, '').replace(/\/+$/, '')).trim();
+        targetCamp = (data.campaigns || []).find(c => c.active !== false && String(c.id) === slug) || null;
+      }
+      const seo = buildSeoPackage(data, targetCamp);
       const inj = buildStorefrontInjections(data.siteSettings);
-      if (inj.headHtml) html = html.replace('</head>', `  ${inj.headHtml}\n</head>`);
+
+      // Update dynamic SSR title, description, canonical & og tags
+      html = html.replace(/<title id="pageMetaTitle">[\s\S]*?<\/title>/i, `<title id="pageMetaTitle">${escapeAttrSeo(seo.pageTitle)}</title>`);
+      html = html.replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttrSeo(seo.pageDesc)}" />`);
+      html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeAttrSeo(seo.canonicalUrl)}" />`);
+      html = html.replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttrSeo(seo.pageTitle)}" />`);
+      html = html.replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttrSeo(seo.canonicalUrl)}" />`);
+      html = html.replace('<!-- SSR_SEO_LINKS -->', seo.seoLinksHtml);
+
+      const combinedHead = [seo.metaTags, inj.headHtml].filter(Boolean).join('\n  ');
+      if (combinedHead) html = html.replace('</head>', `  ${combinedHead}\n</head>`);
       if (inj.bodyStartHtml) html = html.replace(/<body([^>]*)>/i, `<body$1>\n  ${inj.bodyStartHtml}`);
       if (inj.bodyEndHtml) html = html.replace('</body>', `  ${inj.bodyEndHtml}\n</body>`);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(html);
+
+      sendCompressed(req, res, 200, 'text/html; charset=utf-8', html, { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' });
       return;
     }
 

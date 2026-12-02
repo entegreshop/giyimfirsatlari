@@ -158,11 +158,11 @@
             </div>
 
             <h1 class="text-2xl sm:text-3xl xl:text-[36px] font-extrabold tracking-tight leading-[1.12]">
-              <span id="heroTitleMain"></span>
-              <span class="block font-serif italic font-normal text-bronze-200 text-3xl sm:text-4xl xl:text-[42px] mt-0.5" id="heroTitleAccent"></span>
+              <span id="heroTitleMain">Kendi Kombin Kutunu Oluştur,</span>
+              <span class="block font-serif italic font-normal text-bronze-200 text-3xl sm:text-4xl xl:text-[42px] mt-0.5" id="heroTitleAccent">Çok Al Az Öde Fırsatını Yakala.</span>
             </h1>
 
-            <p id="heroSubtitle" class="text-xs sm:text-sm text-neutral-300 leading-relaxed"></p>
+            <p id="heroSubtitle" class="text-xs sm:text-sm text-neutral-300 leading-relaxed">Giyim Fırsatları ile triko kazak, oversize hırka, yüksek bel jean ve ikili takım paketlerinde dilediğiniz renk ve bedenleri karıştırın; şeffaf kargo ve kapıda ödeme güvencesiyle sipariş verin.</p>
 
             <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3.5 sm:p-4 space-y-3">
               <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-2.5">
@@ -470,9 +470,26 @@
     </div>
 
     <div class="bg-white rounded-3xl border border-line p-6 sm:p-8">
-      <h3 class="text-xl font-extrabold text-ink mb-4">Sıkça Sorulan Sorular</h3>
+      <h2 class="text-xl font-extrabold text-ink mb-4">Sıkça Sorulan Sorular</h2>
       <div id="faqsList" class="divide-y divide-line"></div>
     </div>
+
+    <!-- SEO & INTERNAL LINKING GUIDE FOR GIYIMFIRSATLARI.COM -->
+    <article aria-label="Giyim Fırsatları Çok Al Az Öde Alışveriş Rehberi" class="bg-white rounded-3xl border border-line p-6 sm:p-8 space-y-4">
+      <div class="space-y-2">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-bronze-600">GİYİM FIRSATLARI · KENDİ KUTUNU OLUŞTUR</span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-ink">Çok Al Az Öde Kadın Giyim Paketleri &amp; Şeffaf Kargo Alışverişi</h2>
+        <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+          <strong>giyimfirsatlari.com</strong> üzerinden sezonun en çok tercih edilen <strong>triko kazak</strong>, <strong>oversize hırka</strong>, <strong>yüksek bel baggy jean pantolon</strong> ve <strong>ikili takım</strong> modellerini tek tek yüksek fiyatlarla almak yerine kendi avantaj kutunuzu oluşturarak <strong>%60'a varan indirimlerle</strong> satın alabilirsiniz. Kutu içindeki her ürünün rengini ve bedenini özgürce seçebilir, <strong>şeffaf kargo</strong> ayrıcalığıyla paketinizi kapıda görerek <strong>kapıda nakit</strong>, <strong>kapıda kredi kartı</strong> veya <strong>online kartla ücretsiz kargo</strong> seçeneğiyle güvenle teslim alabilirsiniz.
+        </p>
+      </div>
+      <div class="pt-2 border-t border-line/80 space-y-2">
+        <div class="text-xs font-extrabold text-ink">Aktif Çok Al Az Öde Kampanya Paketleri:</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- SSR_SEO_LINKS -->
+        </div>
+      </div>
+    </article>
 
     <!-- CORPORATE FOOTER FOR GIYIMFIRSATLARI.COM -->
     <footer class="pt-8 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
@@ -791,7 +808,9 @@
         else if (pr.enableCodCard !== false) selectedPaymentMethod = 'cod_card';
 
         if (STORE.campaigns.length > 0) {
-          activeCampaignId = STORE.campaigns[0].id;
+          const initId = window.__INITIAL_CAMPAIGN_ID__;
+          const hasInit = initId && STORE.campaigns.some(c => c.id === initId);
+          activeCampaignId = hasInit ? initId : STORE.campaigns[0].id;
           STORE.campaigns.forEach(c => { boxSelectionsByCampaign[c.id] = []; });
         }
 
