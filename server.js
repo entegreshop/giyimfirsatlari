@@ -1111,7 +1111,21 @@ const server = http.createServer(async (req, res) => {
       html = html.replace('<!-- SSR_SEO_LINKS -->', seo.seoLinksHtml);
 
       const combinedHead = [seo.metaTags, inj.headHtml].filter(Boolean).join('\n  ');
-      if (combinedHead) html = html.replace('</head>', `  ${combinedHead}\n</head>`);
+      const activeCampaigns = (data.campaigns || [])
+        .filter(c => c.active !== false)
+        .map(c => ({ ...c, products: (c.products || []).filter(p => p.active !== false) }));
+      const initialStorePayload = {
+        siteSettings: sanitizePublicSiteSettings(data.siteSettings),
+        heroBanners: (data.heroBanners || []).filter(h => h.active !== false),
+        campaigns: activeCampaigns,
+        upsells: (data.upsells || []).filter(u => u.active !== false),
+        reviews: data.reviews || [],
+        faqs: data.faqs || []
+      };
+      const safeStoreJson = JSON.stringify(initialStorePayload).replace(/<\//g, '<\\/').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+      const bootScript = `<script>window.__INITIAL_STORE_CONFIG__=${safeStoreJson};</script>`;
+      const headInject = [combinedHead, bootScript].filter(Boolean).join('\n  ');
+      if (headInject) html = html.replace('</head>', `  ${headInject}\n</head>`);
       if (inj.bodyStartHtml) html = html.replace(/<body([^>]*)>/i, `<body$1>\n  ${inj.bodyStartHtml}`);
       if (inj.bodyEndHtml) html = html.replace('</body>', `  ${inj.bodyEndHtml}\n</body>`);
 

@@ -81,7 +81,10 @@
     @media print {
       body * { visibility: hidden; }
       #printSlipModal, #printSlipModal * { visibility: visible; }
-      #printSlipModal { position: fixed; inset: 0; background: white; padding: 0; }
+      #printSlipModal { position: static !important; inset: auto !important; background: white !important; padding: 0 !important; display: block !important; overflow: visible !important; }
+      #printSlipModal > div { max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
+      .slip-page-break { page-break-after: always; break-after: page; margin-bottom: 0 !important; }
+      .slip-page-break:last-child { page-break-after: auto; break-after: auto; }
       .no-print { display: none !important; }
     }
   </style>
@@ -372,9 +375,9 @@
 
   <!-- SHIPPING PACKING SLIP PRINT MODAL -->
   <div id="printSlipModal" onclick="if(event.target===this) closePrintModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-300">
-      <div id="printSlipBody" class="space-y-3 text-xs text-slate-900"></div>
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl space-y-4 border border-slate-300">
+      <div id="printSlipBody" class="space-y-4 text-xs text-slate-900"></div>
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 no-print sticky bottom-0 bg-white">
         <button onclick="closePrintModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">Kapat</button>
         <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">🖨️ Fişi Yazdır</button>
       </div>
@@ -411,6 +414,7 @@
     let liveVisitorCount = 4;
     let selectedAdminCampIdx = 0;
     let selectedOrderFilter = 'all';
+    let selectedOrderIds = new Set();
     let orderSearchQuery = '';
     let isDirty = false;
     const prodUploadSlotPref = {};
@@ -1173,33 +1177,60 @@
         return true;
       });
       const payLabel = { cod_cash: '💵 Kapıda Nakit', cod_card: '🏧 Kapıda Kredi Kartı', online_card: '💳 Online Kart' };
+      const visibleIds = orders.map(o => o.id);
+      const selectedVisibleCount = visibleIds.filter(id => selectedOrderIds.has(id)).length;
+      const allVisibleSelected = visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
+      const totalSelectedCount = selectedOrderIds.size;
 
       return `
         ${renderSaveSubBar('Kutu Siparişleri Yönetimi', 'Önyüzden oluşturulan çoklu ürün kutuları, beden dağılımı ve şeffaf kargo fişleri')}
         <div class="max-w-[1640px] w-full mx-auto px-5 py-5 space-y-4">
-          <div class="entegre-card p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${[['all','Tümü'],['pending','Yeni Bekleyen'],['confirmed','Onaylandı'],['shipped','Şeffaf Kargoda'],['delivered','Teslim Edildi'],['cancelled','İptal']].map(([val, lbl]) => `
-                <button onclick="selectedOrderFilter='${val}'; renderCurrentTab();" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedOrderFilter === val ? 'bg-[#1565c0] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${lbl}</button>
-              `).join('')}
+          <div class="entegre-card p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${[['all','Tümü'],['pending','Yeni Bekleyen'],['confirmed','Onaylandı'],['shipped','Şeffaf Kargoda'],['delivered','Teslim Edildi'],['cancelled','İptal']].map(([val, lbl]) => `
+                  <button onclick="selectedOrderFilter='${val}'; renderCurrentTab();" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedOrderFilter === val ? 'bg-[#1565c0] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${lbl}</button>
+                `).join('')}
+              </div>
+              <input type="search" value="${esc(orderSearchQuery)}" oninput="orderSearchQuery=this.value; renderCurrentTab();" placeholder="Sipariş No, Müşteri veya Telefon ara..." class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs w-full sm:w-72" />
             </div>
-            <input type="search" value="${esc(orderSearchQuery)}" oninput="orderSearchQuery=this.value; renderCurrentTab();" placeholder="Sipariş No, Müşteri veya Telefon ara..." class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs w-full sm:w-72" />
+
+            <!-- Toplu Seçim & Toplu İşlem Araç Çubuğu -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+              <label class="inline-flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer select-none">
+                <input type="checkbox" ${allVisibleSelected ? 'checked' : ''} onchange="toggleSelectAllOrders(this.checked)" class="w-4 h-4 accent-[#1565c0] rounded cursor-pointer" />
+                <span>Tümünü Seç (${visibleIds.length} Sipariş)</span>
+                ${totalSelectedCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#1565c0] text-white text-[11px] font-mono">${totalSelectedCount} Seçili</span>` : ''}
+              </label>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkUpdateOrderStatus('confirmed')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-blue-50 hover:bg-blue-100 text-[#1565c0] border border-blue-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">✓ Onayla</button>
+                <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkUpdateOrderStatus('shipped')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🚚 Seçilenleri Kargola</button>
+                <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkUpdateOrderStatus('delivered')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">📦 Teslim Edildi</button>
+                <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkPrintOrderSlips()" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition ${totalSelectedCount > 0 ? 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🖨️ Seçilenleri Yazdır${totalSelectedCount > 0 ? ` (${totalSelectedCount})` : ''}</button>
+                <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkDeleteOrders()" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🗑️ Toplu Sil</button>
+              </div>
+            </div>
           </div>
 
           <div class="space-y-4">
             ${orders.length === 0 ? `<div class="entegre-card p-10 text-center text-sm text-slate-500">Bu filtrede sipariş bulunmuyor.</div>` : orders.map(o => {
+              const isChecked = selectedOrderIds.has(o.id);
               const cleanPhone = '90' + String(o.customerPhone || '').replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
               const waText = encodeURIComponent(`Merhaba ${o.customerName}, #${o.id} numaralı ${o.campaignTitle} (${formatTL(o.grandTotal)}) siparişiniz onaylanmıştır. Şeffaf kargo ile hazırlanmaktadır.`);
               return `
-                <div class="entegre-card p-5 space-y-4">
+                <div class="entegre-card p-5 space-y-4 transition ${isChecked ? 'ring-2 ring-[#1565c0] border-[#1565c0] bg-blue-50/15' : ''}">
                   <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
-                    <div>
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono font-extrabold text-sm text-slate-900">#${esc(o.id)}</span>
-                        ${renderStatusBadge(o.status)}
-                        <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${payLabel[o.paymentMethod] || o.paymentMethod}</span>
+                    <div class="flex items-start gap-3">
+                      <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleOrderSelect('${esc(o.id)}', this.checked)" class="mt-1 w-4 h-4 accent-[#1565c0] rounded cursor-pointer shrink-0" />
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono font-extrabold text-sm text-slate-900">#${esc(o.id)}</span>
+                          ${renderStatusBadge(o.status)}
+                          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${payLabel[o.paymentMethod] || o.paymentMethod}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-1">${new Date(o.createdAt).toLocaleString('tr-TR')} • Paket: <strong class="text-slate-700">${esc(o.campaignTitle)}</strong></div>
                       </div>
-                      <div class="text-[11px] text-slate-400 mt-1">${new Date(o.createdAt).toLocaleString('tr-TR')} • Paket: <strong class="text-slate-700">${esc(o.campaignTitle)}</strong></div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                       <select onchange="updateOrderStatus('${esc(o.id)}', this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-slate-50 cursor-pointer">
@@ -1251,6 +1282,79 @@
           </div>
         </div>
       `;
+    }
+
+    function toggleOrderSelect(orderId, checked) {
+      if (checked) selectedOrderIds.add(orderId);
+      else selectedOrderIds.delete(orderId);
+      renderCurrentTab();
+    }
+
+    function toggleSelectAllOrders(checked) {
+      const visible = (STATE.orders || []).filter(o => {
+        if (selectedOrderFilter !== 'all' && o.status !== selectedOrderFilter) return false;
+        if (orderSearchQuery) {
+          const q = orderSearchQuery.toLowerCase();
+          if (!`${o.id} ${o.customerName} ${o.customerPhone} ${o.city} ${o.district}`.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+      if (checked) visible.forEach(o => selectedOrderIds.add(o.id));
+      else visible.forEach(o => selectedOrderIds.delete(o.id));
+      renderCurrentTab();
+    }
+
+    async function bulkUpdateOrderStatus(status) {
+      const ids = Array.from(selectedOrderIds);
+      if (ids.length === 0) return;
+      const statusNames = { confirmed: 'Onaylandı', shipped: 'Şeffaf Kargoda', delivered: 'Teslim Edildi', cancelled: 'İptal' };
+      let okCount = 0;
+      for (const orderId of ids) {
+        const res = await fetch('/api/admin/orders/' + encodeURIComponent(orderId), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+          const target = (STATE.orders || []).find(o => o.id === orderId);
+          if (target) target.status = status;
+          okCount++;
+        }
+      }
+      selectedOrderIds.clear();
+      syncTopHeaderBadges();
+      renderCurrentTab();
+      notify(`${okCount} sipariş "${statusNames[status] || status}" olarak güncellendi!`);
+    }
+
+    async function bulkDeleteOrders() {
+      const ids = Array.from(selectedOrderIds);
+      if (ids.length === 0) return;
+      if (!confirm(`Seçili ${ids.length} siparişi kalıcı olarak silmek istediğinize emin misiniz?`)) return;
+      let okCount = 0;
+      for (const orderId of ids) {
+        const res = await fetch('/api/admin/orders/' + encodeURIComponent(orderId), { method: 'DELETE' });
+        if (res.ok) {
+          STATE.orders = (STATE.orders || []).filter(o => o.id !== orderId);
+          okCount++;
+        }
+      }
+      selectedOrderIds.clear();
+      syncTopHeaderBadges();
+      renderCurrentTab();
+      notify(`${okCount} sipariş silindi`, '↺');
+    }
+
+    function bulkPrintOrderSlips() {
+      const ids = Array.from(selectedOrderIds);
+      if (ids.length === 0) return;
+      const selectedOrders = (STATE.orders || []).filter(o => selectedOrderIds.has(o.id));
+      if (selectedOrders.length === 0) return;
+      if (typeof window.openBulkPrintSlips === 'function') {
+        window.openBulkPrintSlips(selectedOrders);
+      } else {
+        openPrintSlip(selectedOrders[0].id);
+      }
     }
 
     async function updateOrderStatus(orderId, status) {
@@ -1841,6 +1945,10 @@
                   <label class="block font-bold text-slate-700 mb-1">Banner İtalik 2. Satır</label>
                   <input type="text" value="${esc(c.heroAccent)}" oninput="STATE.campaigns[${idx}].heroAccent=this.value; markDirty();" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
                 </div>
+                <div class="sm:col-span-2 lg:col-span-4">
+                  <label class="block font-bold text-slate-700 mb-1">Banner Alt Açıklama Metni (Başlığın Altındaki Paragraf)</label>
+                  <textarea rows="2" oninput="STATE.campaigns[${idx}].heroDesc=this.value; markDirty();" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${esc(c.heroDesc || '')}</textarea>
+                </div>
 
                 <div class="sm:col-span-2 lg:col-span-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
                   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2278,16 +2386,28 @@
     function renderUpsellsHtml() {
       const list = STATE.upsells || [];
       const px = STATE.siteSettings?.pixels || (STATE.siteSettings.pixels = {});
+      const upsellsEnabled = STATE.siteSettings?.showUpsellsSection !== false;
       return `
         ${renderSaveSubBar('Satış Artırıcı Araçlar: Kasa Önü Fırsatları & Reklam Pikselleri', 'Sipariş formundaki tek tıkla eklenen fırsat ürünleri ve Meta / TikTok / GA4 dönüşüm kodları')}
         <div class="max-w-[1640px] w-full mx-auto px-5 py-5 space-y-5">
           <div class="entegre-card p-5 space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-extrabold text-slate-900">🎁 Kasa Önü Tek Tıkla Ek Fırsatlar (${list.length})</h3>
-                <p class="text-xs text-slate-500">Kutu siparişine ek olarak sepet tutarını büyüten ürünler.</p>
+                <div class="flex items-center gap-2.5">
+                  <h3 class="text-sm font-extrabold text-slate-900">🎁 Kasa Önü Tek Tıkla Ek Fırsatlar (${list.length})</h3>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${upsellsEnabled ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
+                    ${upsellsEnabled ? '● Vitrinde Aktif' : '○ Vitrinde Pasif (Gizli)'}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Kutu siparişine ek olarak sepet tutarını büyüten ürünler. Bölümü tek tıkla aktif veya pasif yapabilirsiniz.</p>
               </div>
-              <button onclick="STATE.upsells.push({id:'up-'+Date.now(),active:true,title:'Yeni Kasa Önü Fırsatı',desc:'Kutu siparişine özel indirimli fiyat',price:99,oldPrice:199,img:''}); markDirty(); renderCurrentTab();" class="px-4 py-2 rounded-lg bg-[#1565c0] text-white text-xs font-extrabold cursor-pointer">+ Kasa Önü Ürünü Ekle</button>
+              <div class="flex items-center gap-3">
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border ${upsellsEnabled ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-300 text-slate-600'} text-xs font-extrabold cursor-pointer select-none">
+                  <input type="checkbox" ${upsellsEnabled ? 'checked' : ''} onchange="STATE.siteSettings.showUpsellsSection=this.checked; markDirty(); renderCurrentTab();" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+                  <span>Bölüm ${upsellsEnabled ? 'Aktif' : 'Pasif'}</span>
+                </label>
+                <button onclick="STATE.upsells.push({id:'up-'+Date.now(),active:true,title:'Yeni Kasa Önü Fırsatı',desc:'Kutu siparişine özel indirimli fiyat',price:99,oldPrice:199,img:''}); markDirty(); renderCurrentTab();" class="px-4 py-2 rounded-lg bg-[#1565c0] text-white text-xs font-extrabold cursor-pointer">+ Kasa Önü Ürünü Ekle</button>
+              </div>
             </div>
 
             <div class="space-y-3">

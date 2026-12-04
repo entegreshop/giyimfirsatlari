@@ -120,7 +120,7 @@
       <!-- 3A. CAMPAIGN VALUE BANNER + BACKGROUND VIDEO STAGE + PRODUCT CAROUSEL -->
       <div id="carouselBackBannerWrap" onmouseenter="pauseHeroAutoTimer(true)" onmouseleave="pauseHeroAutoTimer(false)" class="bg-ink text-white rounded-3xl p-5 sm:p-7 lg:p-8 shadow-editorial relative overflow-hidden">
         <!-- Dynamic Full-Bleed Background Video / Image Stage -->
-        <div id="carouselBannerBgStage" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden"></div>
+        <div id="carouselBannerBgStage" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden bg-[#0d0d10]"></div>
         <div id="carouselBannerDarkOverlay" class="absolute inset-0 pointer-events-none transition-opacity duration-500" style="background: linear-gradient(90deg, rgba(12,12,14,0.86) 0%, rgba(12,12,14,0.68) 46%, rgba(12,12,14,0.42) 100%);"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25 pointer-events-none"></div>
         <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-bronze-500/20 blur-3xl pointer-events-none"></div>
@@ -129,9 +129,6 @@
         <!-- Top Background Video Controls & Slide Switcher Bar -->
         <div id="carouselBgControlsBar" class="relative z-20 flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/15">
           <div class="flex flex-wrap items-center gap-2">
-            <span id="carouselBgTypePill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emeraldLux-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur">
-              ▶ ARKA PLAN VİDEO
-            </span>
             <span id="carouselBgTagPill" class="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-semibold backdrop-blur border border-white/15">
               2026 KOLEKSİYONU
             </span>
@@ -776,8 +773,12 @@
     // =========================================================================
     async function loadDynamicStorefront() {
       try {
-        const res = await fetch('/api/store/config');
-        STORE = await res.json();
+        if (window.__INITIAL_STORE_CONFIG__) {
+          STORE = window.__INITIAL_STORE_CONFIG__;
+        } else {
+          const res = await fetch('/api/store/config');
+          STORE = await res.json();
+        }
         const s = STORE.siteSettings || {};
 
         document.getElementById('pageMetaTitle').textContent = `${s.brandName || 'ATELIER BOX'} — ${s.brandBadge || 'Kendi Kutunu Oluştur'}`;
@@ -842,7 +843,7 @@
       // Upsells
       const upWrap = document.getElementById('upsellsSectionWrap');
       const upCont = document.getElementById('checkoutUpsellsContainer');
-      if (!STORE.upsells || STORE.upsells.length === 0) {
+      if (STORE.siteSettings?.showUpsellsSection === false || !STORE.upsells || STORE.upsells.length === 0) {
         upWrap.classList.add('hidden');
       } else {
         upWrap.classList.remove('hidden');
@@ -967,30 +968,25 @@
 
       if (controlsBar) controlsBar.classList.remove('hidden');
 
-      const nextKey = `${activeSlide.type}|${activeSlide.url}|${activeSlide.poster || ''}`;
+      const nextKey = `${activeSlide.type}|${activeSlide.url}`;
       if (currentCarouselBgKey !== nextKey) {
         currentCarouselBgKey = nextKey;
         if (activeSlide.type === 'video') {
-          stage.innerHTML = `<video id="carouselBgVideoEl" src="${esc(activeSlide.url)}" ${activeSlide.poster ? `poster="${esc(activeSlide.poster)}"` : ''} ${topHeroPaused ? '' : 'autoplay'} ${topHeroMuted ? 'muted' : ''} loop playsinline class="w-full h-full object-cover scale-[1.01] transition-opacity duration-500"></video>`;
+          stage.innerHTML = `<video id="carouselBgVideoEl" src="${esc(activeSlide.url)}" preload="auto" ${topHeroPaused ? '' : 'autoplay'} ${topHeroMuted ? 'muted' : ''} loop playsinline class="w-full h-full object-cover scale-[1.01] transition-opacity duration-500"></video>`;
         } else {
-          stage.innerHTML = `<img src="${esc(activeSlide.url)}" alt="" class="w-full h-full object-cover scale-[1.02] transition-all duration-700" />`;
+          stage.innerHTML = `<img src="${esc(activeSlide.url)}" alt="" decoding="async" fetchpriority="high" class="w-full h-full object-cover scale-[1.02] transition-all duration-700" />`;
         }
       } else if (activeSlide.type === 'video') {
         const existingVid = document.getElementById('carouselBgVideoEl');
         if (existingVid) existingVid.muted = topHeroMuted;
       }
 
-      const typePill = document.getElementById('carouselBgTypePill');
       const tagPill = document.getElementById('carouselBgTagPill');
       const muteBtn = document.getElementById('carouselBgMuteBtn');
       const playBtn = document.getElementById('carouselBgPlayBtn');
       const dotsBar = document.getElementById('carouselBgDotsBar');
 
       if (activeSlide.type === 'video') {
-        if (typePill) {
-          typePill.textContent = '▶ ARKA PLAN VİDEO BANNER';
-          typePill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emeraldLux-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur';
-        }
         if (muteBtn) {
           muteBtn.classList.remove('hidden');
           muteBtn.textContent = topHeroMuted ? '🔇 Sesi Aç' : '🔊 Sesi Kapat';
@@ -1000,10 +996,6 @@
           playBtn.textContent = topHeroPaused ? '▶ Oynat' : '⏸ Duraklat';
         }
       } else {
-        if (typePill) {
-          typePill.textContent = '🖼️ ARKA PLAN BANNER';
-          typePill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-bronze-600/95 text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shadow-sm backdrop-blur';
-        }
         if (muteBtn) muteBtn.classList.add('hidden');
         if (playBtn) playBtn.classList.add('hidden');
       }
@@ -1285,7 +1277,7 @@
       const discPct = camp.singleRegularPrice > 0 ? Math.max(0, Math.round(((camp.singleRegularPrice - unitCostNum) / camp.singleRegularPrice) * 100)) : 0;
       const shipLabel = STORE.siteSettings.shippingStripLabel || 'ŞEFFAF & HIZLI KARGO';
 
-      track.innerHTML = camp.products.map(prod => {
+      track.innerHTML = camp.products.map((prod, pIdx) => {
         const prodSizes = getProductSizes(camp, prod);
         const rawSelSize = cardSizes[prod.id] || preferredGlobalSize || '';
         const selectedForThisCard = prodSizes.includes(rawSelSize) ? rawSelSize : '';
@@ -1298,14 +1290,15 @@
         const prodUnitNum = getProductBundleUnitPrice(camp, prod);
         const prodUnitText = formatTL(prodUnitNum);
         const prodDiscPct = prodRegular > 0 ? Math.max(0, Math.round(((prodRegular - prodUnitNum) / prodRegular) * 100)) : discPct;
+        const imgPriority = pIdx < 3 ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
 
         return `
           <div class="w-[186px] sm:w-[202px] shrink-0 bg-white text-ink rounded-2xl p-1.5 shadow-2xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emerald-400/50' : 'border-white/90'} ${isPassiveCard ? 'opacity-55 grayscale-[35%]' : ''} flex flex-col justify-between transition-all duration-300">
             <div>
               <div class="relative aspect-[3/4] rounded-xl overflow-hidden bg-neutral-900">
                 ${activeMedia.type === 'video'
-                  ? `<video src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || prod.img || '')}" autoplay muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
-                  : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" loading="lazy" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'hover:scale-105 cursor-pointer'} transition-transform duration-500" />`
+                  ? `<video data-lazy-src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || prod.img || '')}" preload="none" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
+                  : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" ${imgPriority} onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'hover:scale-105 cursor-pointer'} transition-transform duration-500" />`
                 }
                 <div class="absolute top-2 left-2 w-10 h-10 rounded-full bg-ink/90 text-white flex flex-col items-center justify-center leading-none shadow-md pointer-events-none">
                   <span class="text-[11px] font-extrabold font-mono">%${prodDiscPct}</span>
@@ -1461,8 +1454,8 @@
           <article class="group bg-white rounded-2xl sm:rounded-3xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emeraldLux-600/15' : 'border-line'} ${isPassiveCard ? 'opacity-50 grayscale-[35%] select-none' : 'hover:shadow-editorial'} overflow-hidden shadow-card transition-all duration-300 flex flex-col">
             <div class="relative aspect-[3/4] bg-neutral-900 overflow-hidden">
               ${activeMedia.type === 'video'
-                ? `<video src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || prod.img || '')}" autoplay muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
-                : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" loading="lazy" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-transform duration-700" />`
+                ? `<video data-lazy-src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || prod.img || '')}" preload="none" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
+                : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" loading="lazy" decoding="async" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-transform duration-700" />`
               }
               <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1 pointer-events-none z-10">
                 <div class="flex flex-col items-start gap-1">
@@ -1654,6 +1647,37 @@
       renderStickyTray();
       renderProductsGrid();
       renderCheckoutAndDrawer();
+      observeLazyVideos();
+    }
+
+    let lazyVideoObserver = null;
+    function observeLazyVideos() {
+      const vids = document.querySelectorAll('video[data-lazy-src]');
+      if (!vids.length) return;
+      if (typeof IntersectionObserver === 'undefined') {
+        vids.forEach(v => {
+          if (!v.src) v.src = v.getAttribute('data-lazy-src');
+          v.play().catch(() => {});
+        });
+        return;
+      }
+      if (!lazyVideoObserver) {
+        lazyVideoObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const v = entry.target;
+            if (entry.isIntersecting) {
+              if (!v.src) {
+                v.src = v.getAttribute('data-lazy-src');
+                v.preload = 'metadata';
+              }
+              v.play().catch(() => {});
+            } else {
+              if (!v.paused) v.pause();
+            }
+          });
+        }, { rootMargin: '120px 0px', threshold: 0.1 });
+      }
+      vids.forEach(v => lazyVideoObserver.observe(v));
     }
 
     // =========================================================================

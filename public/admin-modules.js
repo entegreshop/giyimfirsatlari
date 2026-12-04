@@ -106,6 +106,9 @@ function ensureSixModulesState() {
     s.printTemplates.cargoSlip = s.printTemplates.cargoSlip || { name: 'Kargo Fişi Şablonu', paperSize: 'A5', orientation: 'Dikey', copies: 1, sampleBgUrl: '' };
     s.printTemplates.cargoSlip.elements = getDefaultCargoSlipElements();
   }
+  if (!s.printTemplates.cargoSlip.fields || typeof s.printTemplates.cargoSlip.fields !== 'object') {
+    s.printTemplates.cargoSlip.fields = getDefaultCargoSlipFields();
+  }
   if (!s.paymentSettings) {
     s.paymentSettings = {
       free_shipping_threshold: 1500,
@@ -430,6 +433,164 @@ function startSlipElementDrag(event, elId) {
   window.addEventListener('mouseup', onUp);
 }
 
+const CARGO_SLIP_FIELD_LIST = [
+  { key: 'logo', label: 'Firma Logosu', def: true },
+  { key: 'deliveryTitle', label: 'Teslimat Ünvanı', def: true },
+  { key: 'deliveryAddress', label: 'Teslimat Adresi', def: true },
+  { key: 'postalCode', label: 'Posta Kodu', def: false },
+  { key: 'invoiceTitle', label: 'Fatura Sahibi Ünvanı', def: false },
+  { key: 'invoiceAddress', label: 'Fatura Adresi', def: false },
+  { key: 'memberName', label: 'Üye Adı - Soyadı', def: false },
+  { key: 'taxOffice', label: 'Vergi Dairesi', def: false },
+  { key: 'taxNumber', label: 'Vergi/TCK Numarası', def: false },
+  { key: 'customerPhone', label: 'Müşteri Cep Telefonu', def: true },
+  { key: 'orderNo', label: 'Sipariş No', def: false },
+  { key: 'orderDate', label: 'Sipariş Tarihi', def: false },
+  { key: 'invoiceDate', label: 'Fatura Tarihi', def: false },
+  { key: 'invoiceTime', label: 'Fatura Saati', def: false },
+  { key: 'dispatchDate', label: 'Fatura Sevk Tarihi', def: false },
+  { key: 'productList', label: 'Ürün Listesi', def: true },
+  { key: 'productImage', label: 'Ürün Görseli', def: true },
+  { key: 'productBarcode', label: 'Ürün Barkod Görseli', def: true },
+  { key: 'productCode', label: 'Ürün Kodu', def: true },
+  { key: 'codAmount', label: 'Kapıda Tahsilat Tutarı', def: true }
+];
+
+function getDefaultCargoSlipFields() {
+  const obj = {};
+  CARGO_SLIP_FIELD_LIST.forEach(f => { obj[f.key] = f.def; });
+  return obj;
+}
+
+function toggleCargoSlipField(key, checked) {
+  const s = ensureSixModulesState();
+  s.printTemplates.cargoSlip.fields[key] = Boolean(checked);
+  markDirty();
+  renderCurrentTab();
+}
+
+function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
+  const s = ensureSixModulesState();
+  const slip = s.printTemplates.cargoSlip;
+  const f = slip.fields || getDefaultCargoSlipFields();
+  const brand = s.brandName || 'GİYİM FIRSATLARI';
+  const logoUrl = s.logoUrl || '';
+  const ord = orderObj || null;
+
+  const deliveryName = ord ? (ord.customerName || 'Müşteri') : 'Teslimat Adı Örnek LTD. ŞTİ.';
+  const phoneText = ord ? ('+90 ' + (ord.customerPhone || '')) : '0500 000 00 00';
+  const addressText = ord ? (ord.address || '') : 'Teslimat Adres Mahallesi Örnek Sok. No: 3 Daire: 11';
+  const cityDistrict = ord ? `${ord.district || ''}, ${ord.city || ''}` : 'İlçe, İl';
+  const orderIdText = ord ? `#${ord.id}` : '#GF-181899';
+  const dtObj = ord?.createdAt ? new Date(ord.createdAt) : new Date();
+  const dateStr = dtObj.toLocaleDateString('tr-TR');
+  const timeStr = dtObj.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const payLabel = { cod_cash: 'KAPIDA NAKİT TAHSİLAT', cod_card: 'KAPIDA KREDİ KARTI (POS)', online_card: 'ONLINE ÖDENDİ' };
+  const payText = ord ? `${payLabel[ord.paymentMethod] || ord.paymentMethod}: ${formatTL(ord.grandTotal)}` : 'KAPIDA NAKİT TAHSİLAT: 999,00 TL';
+
+  const items = ord && Array.isArray(ord.items) && ord.items.length > 0
+    ? ord.items.map((it, i) => ({
+        img: it.img || '',
+        code: it.productId || ('STK' + String(i + 1).padStart(7, '0')),
+        name: `${it.title || 'Ürün'} (${it.color || 'Standart'}, ${it.size || 'M'})`,
+        qty: '1.00'
+      }))
+    : Array.from({ length: 6 }).map(() => ({
+        img: '',
+        code: 'STK0000000',
+        name: 'Ürün adı (Beyaz, L)',
+        qty: '1.00'
+      }));
+
+  const miniBarcodeSvg = `<svg width="64" height="16" viewBox="0 0 64 16" style="display:inline-block;vertical-align:middle;"><rect x="1" y="1" width="2" height="14" fill="#111"/><rect x="5" y="1" width="1" height="14" fill="#111"/><rect x="8" y="1" width="3" height="14" fill="#111"/><rect x="13" y="1" width="1" height="14" fill="#111"/><rect x="16" y="1" width="2" height="14" fill="#111"/><rect x="20" y="1" width="3" height="14" fill="#111"/><rect x="25" y="1" width="1" height="14" fill="#111"/><rect x="28" y="1" width="2" height="14" fill="#111"/><rect x="33" y="1" width="1" height="14" fill="#111"/><rect x="36" y="1" width="3" height="14" fill="#111"/><rect x="41" y="1" width="2" height="14" fill="#111"/><rect x="45" y="1" width="1" height="14" fill="#111"/><rect x="48" y="1" width="2" height="14" fill="#111"/><rect x="53" y="1" width="3" height="14" fill="#111"/><rect x="58" y="1" width="2" height="14" fill="#111"/></svg>`;
+
+  const metaPairs = [];
+  if (f.orderNo) metaPairs.push(`<span><strong>Sipariş No:</strong> ${esc(orderIdText)}</span>`);
+  if (f.orderDate) metaPairs.push(`<span><strong>Sipariş Tarihi:</strong> ${esc(dateStr)}</span>`);
+  if (f.invoiceDate) metaPairs.push(`<span><strong>Fatura Tarihi:</strong> ${esc(dateStr)}</span>`);
+  if (f.invoiceTime) metaPairs.push(`<span><strong>Fatura Saati:</strong> ${esc(timeStr)}</span>`);
+  if (f.dispatchDate) metaPairs.push(`<span><strong>Sevk Tarihi:</strong> ${esc(dateStr)}</span>`);
+
+  const extraInvoiceRows = [];
+  if (f.memberName) extraInvoiceRows.push(`<div><strong>Üye Adı - Soyadı:</strong> ${esc(deliveryName)}</div>`);
+  if (f.invoiceTitle) extraInvoiceRows.push(`<div><strong>Fatura Sahibi Ünvanı:</strong> ${esc(deliveryName)}</div>`);
+  if (f.invoiceAddress) extraInvoiceRows.push(`<div><strong>Fatura Adresi:</strong> ${esc(addressText)} (${esc(cityDistrict)})</div>`);
+  if (f.taxOffice) extraInvoiceRows.push(`<div><strong>Vergi Dairesi:</strong> Merkez V.D.</div>`);
+  if (f.taxNumber) extraInvoiceRows.push(`<div><strong>Vergi/TCK No:</strong> 11111111111</div>`);
+
+  return `
+    <div style="background:#ffffff;color:#0f172a;padding:${isPreviewMode ? '14px 18px 20px' : '16px 20px'};font-family:'Inter',Arial,sans-serif;${slip.sampleBgUrl ? `background-image:url(${esc(slip.sampleBgUrl)});background-size:cover;` : ''}">
+      ${f.logo ? `
+        <div style="display:flex;justify-content:center;margin-bottom:10px;">
+          <div style="border:1px solid #f1f5f9;padding:8px 24px;min-width:190px;text-align:center;">
+            ${logoUrl
+              ? `<img src="${esc(logoUrl)}" alt="${esc(brand)}" style="max-height:36px;margin:0 auto;object-fit:contain;" />`
+              : `<span style="font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#334155;">${esc(brand)}</span>`
+            }
+          </div>
+        </div>
+      ` : ''}
+
+      <div style="border:2px solid #000000;">
+        ${f.deliveryTitle ? `
+          <div style="border-bottom:2px solid #000000;padding:7px 10px;text-align:center;font-size:15px;font-weight:800;color:#000000;">
+            ${esc(deliveryName)}
+          </div>
+        ` : ''}
+
+        ${f.customerPhone ? `
+          <div style="border-bottom:2px solid #000000;padding:6px 10px;text-align:center;font-size:14.5px;font-weight:800;color:#000000;letter-spacing:0.3px;">
+            ${esc(phoneText)}
+          </div>
+        ` : ''}
+
+        ${f.deliveryAddress ? `
+          <div style="border-bottom:2px solid #000000;padding:10px 14px;text-align:center;font-size:14px;font-weight:700;line-height:1.38;color:#000000;">
+            <div>${esc(addressText)}${f.postalCode ? ' — PK: 34000' : ''}</div>
+            <div style="margin-top:2px;">${esc(cityDistrict)}</div>
+          </div>
+        ` : ''}
+
+        ${metaPairs.length > 0 ? `
+          <div style="border-bottom:1.5px solid #000000;padding:6px 10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:10.5px;color:#000000;background:#f8fafc;">
+            ${metaPairs.join('')}
+          </div>
+        ` : ''}
+
+        ${extraInvoiceRows.length > 0 ? `
+          <div style="border-bottom:1.5px solid #000000;padding:7px 10px;font-size:10.5px;line-height:1.45;color:#000000;">
+            ${extraInvoiceRows.join('')}
+          </div>
+        ` : ''}
+
+        ${f.codAmount ? `
+          <div style="border-bottom:1.5px solid #000000;padding:6px 10px;text-align:center;font-size:12px;font-weight:800;color:#000000;background:#f8fafc;">
+            ${esc(payText)}
+          </div>
+        ` : ''}
+
+        ${f.productList ? `
+          <div style="padding:8px 10px;">
+            <table style="width:100%;border-collapse:collapse;font-size:10.5px;color:#000000;">
+              <tbody>
+                ${items.map(it => `
+                  <tr>
+                    ${f.productImage ? `<td style="padding:3.5px 4px;width:44px;color:#334155;">${it.img ? `<img src="${esc(it.img)}" style="width:24px;height:28px;object-fit:cover;border-radius:2px;border:1px solid #cbd5e1;" />` : 'Görsel'}</td>` : ''}
+                    ${f.productCode ? `<td style="padding:3.5px 6px;font-family:monospace;white-space:nowrap;width:84px;">${esc(it.code)}</td>` : ''}
+                    <td style="padding:3.5px 6px;">${esc(it.name)}</td>
+                    ${f.productBarcode ? `<td style="padding:3.5px 6px;text-align:right;white-space:nowrap;">${miniBarcodeSvg}</td>` : ''}
+                    <td style="padding:3.5px 4px;text-align:right;font-weight:800;white-space:nowrap;width:36px;">${esc(it.qty)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
 // Override openPrintSlip so SİPARİŞLER uses the custom-designed Cargo Slip!
 window.openPrintSlip = function(orderObjOrId) {
   ensureSixModulesState();
@@ -437,19 +598,24 @@ window.openPrintSlip = function(orderObjOrId) {
   if (typeof orderObjOrId === 'string') {
     ord = (STATE.orders || []).find(o => o.id === orderObjOrId) || (STATE.orders || [])[0];
   }
-  const slip = STATE.siteSettings.printTemplates.cargoSlip;
-  const dims = getPaperDimensionsPx(slip.paperSize, slip.orientation, slip.customWidthMm, slip.customHeightMm);
-  const bgStyle = slip.sampleBgUrl ? ('background-image:url(' + esc(slip.sampleBgUrl) + ');background-size:cover;background-position:center;') : '';
-  const nodesHtml = (slip.elements || []).map(el => {
-    return '<div style="position:absolute;left:' + el.x + 'px;top:' + el.y + 'px;width:' + el.w + 'px;min-height:' + el.h + 'px;font-size:' + (el.fontSize || 12) + 'px;font-weight:' + (el.bold ? '700' : '400') + ';text-align:' + (el.align || 'left') + ';' + (el.border ? 'border:1px solid #1e293b;padding:5px 8px;border-radius:3px;' : 'padding:2px 4px;') + 'overflow:hidden;background:rgba(255,255,255,0.92);">' + renderCargoElementInnerHtml(el, ord) + '</div>';
-  }).join('');
-
   document.getElementById('printSlipBody').innerHTML =
-    '<div style="display:flex;justify-content:center;">' +
-      '<div style="position:relative;width:' + dims.widthPx + 'px;height:' + dims.heightPx + 'px;border:1px solid #94a3b8;background:#ffffff;' + bgStyle + '">' +
-        nodesHtml +
-      '</div>' +
+    '<div class="slip-page-break" style="max-width:560px;margin:0 auto;border:1px solid #cbd5e1;background:#ffffff;">' +
+      renderEntegreCargoSlipSheet(ord, !ord) +
     '</div>';
+  const m = document.getElementById('printSlipModal');
+  m.classList.remove('hidden');
+  m.classList.add('flex');
+};
+
+window.openBulkPrintSlips = function(ordersList) {
+  ensureSixModulesState();
+  const list = Array.isArray(ordersList) && ordersList.length > 0 ? ordersList : (STATE.orders || []);
+  if (list.length === 0) return;
+  document.getElementById('printSlipBody').innerHTML = list.map((ord, idx) => `
+    <div class="slip-page-break" style="max-width:560px;margin:0 auto ${idx < list.length - 1 ? '20px' : '0'};border:1px solid #cbd5e1;background:#ffffff;">
+      ${renderEntegreCargoSlipSheet(ord, false)}
+    </div>
+  `).join('');
   const m = document.getElementById('printSlipModal');
   m.classList.remove('hidden');
   m.classList.add('flex');
@@ -503,7 +669,7 @@ function renderPrintsSettingsView() {
         </div>
 
         <!-- Modal Body -->
-        <div style="padding:28px 32px;overflow-y:auto;flex:1;background:#ffffff;">
+        <div style="padding:${printModalActiveTab === 'designer' ? '16px 20px' : '28px 32px'};overflow-y:auto;flex:1;background:#ffffff;">
           ${printModalActiveTab === 'general' ? `
             <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:32px;align-items:start;min-height:290px;">
               <!-- Left Form Fields (Exact match to screenshot) -->
@@ -566,82 +732,31 @@ function renderPrintsSettingsView() {
               </div>
             </div>
           ` : `
-            <!-- INTERACTIVE DRAG & DROP CARGO SLIP DESIGNER -->
-            <div style="display:grid;grid-template-columns:270px 1fr;gap:22px;align-items:start;">
-              <!-- Left Element Palette & Inspector -->
-              <div style="display:flex;flex-direction:column;gap:12px;">
-                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;">
-                  <div style="font-size:11.5px;font-weight:800;color:#1e293b;margin-bottom:8px;">+ Şablona Dinamik Alan Ekle</div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                    <button type="button" onclick="addCargoSlipElement('logo','Mağaza Logosu')" class="px-2 py-1.5 rounded bg-white border border-slate-300 hover:border-[#0d6efd] text-[11px] font-semibold text-left cursor-pointer">+ Mağaza Başlık</button>
-                    <button type="button" onclick="addCargoSlipElement('barcode','Kargo Barkodu')" class="px-2 py-1.5 rounded bg-white border border-slate-300 hover:border-[#0d6efd] text-[11px] font-semibold text-left cursor-pointer">+ Barkod (SVG)</button>
-                    <button type="button" onclick="addCargoSlipElement('receiver','Alıcı Bilgisi')" class="px-2 py-1.5 rounded bg-white border border-slate-300 hover:border-[#0d6efd] text-[11px] font-semibold text-left cursor-pointer">+ Alıcı &amp; Tel</button>
-                    <button type="button" onclick="addCargoSlipElement('address','Teslimat Adresi')" class="px-2 py-1.5 rounded bg-white border border-slate-300 hover:border-[#0d6efd] text-[11px] font-semibold text-left cursor-pointer">+ Açık Adres</button>
-                    <button type="button" onclick="addCargoSlipElement('payment_cod','Tahsilat Tutarı')" class="px-2 py-1.5 rounded bg-white border border-slate-300 hover:border-[#0d6efd] text-[11px] font-semibold text-left cursor-pointer">+ Kapıda Tutar</button>
-                    <button type="button" onclick="addCargoSlipElement('items_table','Kutu Ürünleri')" class="px-2 py-1.5 rounded bg-white border border-slate-300 hover:border-[#0d6efd] text-[11px] font-semibold text-left cursor-pointer">+ Ürün Tablosu</button>
-                    <button type="button" onclick="addCargoSlipElement('custom','Özel Metin')" class="col-span-2 px-2.5 py-1.5 rounded bg-blue-50 border border-blue-200 text-[#0d6efd] text-[11px] font-bold cursor-pointer">+ Özel Uyarı / Metin Kutusu Ekle</button>
-                  </div>
-                </div>
-
-                ${selEl ? `
-                  <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:12px;font-size:11.5px;" class="space-y-2.5">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                      <strong class="text-slate-900">Seçili: ${esc(selEl.label)}</strong>
-                      <button type="button" onclick="deleteSelectedSlipElement()" class="text-red-600 font-bold text-[11px] cursor-pointer">🗑 Sil</button>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                      <div><label class="block text-[10.5px] text-slate-500">Sol X (px)</label><input type="number" value="${selEl.x}" oninput="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.x=Number(this.value)||0; markDirty(); renderCurrentTab();}" class="w-full h-7 px-2 rounded border border-slate-300 font-mono text-xs" /></div>
-                      <div><label class="block text-[10.5px] text-slate-500">Üst Y (px)</label><input type="number" value="${selEl.y}" oninput="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.y=Number(this.value)||0; markDirty(); renderCurrentTab();}" class="w-full h-7 px-2 rounded border border-slate-300 font-mono text-xs" /></div>
-                      <div><label class="block text-[10.5px] text-slate-500">Genişlik (px)</label><input type="number" value="${selEl.w}" oninput="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.w=Number(this.value)||80; markDirty(); renderCurrentTab();}" class="w-full h-7 px-2 rounded border border-slate-300 font-mono text-xs" /></div>
-                      <div><label class="block text-[10.5px] text-slate-500">Yükseklik (px)</label><input type="number" value="${selEl.h}" oninput="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.h=Number(this.value)||28; markDirty(); renderCurrentTab();}" class="w-full h-7 px-2 rounded border border-slate-300 font-mono text-xs" /></div>
-                      <div><label class="block text-[10.5px] text-slate-500">Punto (px)</label><input type="number" value="${selEl.fontSize || 12}" oninput="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.fontSize=Number(this.value)||12; markDirty(); renderCurrentTab();}" class="w-full h-7 px-2 rounded border border-slate-300 font-mono text-xs" /></div>
-                      <div><label class="block text-[10.5px] text-slate-500">Hizalama</label>
-                        <select onchange="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.align=this.value; markDirty(); renderCurrentTab();}" class="w-full h-7 px-1.5 rounded border border-slate-300 text-xs bg-white">
-                          <option value="left" ${selEl.align === 'left' ? 'selected' : ''}>Sol</option>
-                          <option value="center" ${selEl.align === 'center' ? 'selected' : ''}>Orta</option>
-                          <option value="right" ${selEl.align === 'right' ? 'selected' : ''}>Sağ</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="flex items-center justify-between pt-1">
-                      <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${selEl.bold ? 'checked' : ''} onchange="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.bold=this.checked; markDirty(); renderCurrentTab();}" /> Kalın Yazı</label>
-                      <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${selEl.border ? 'checked' : ''} onchange="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.border=this.checked; markDirty(); renderCurrentTab();}" /> Çerçeve</label>
-                    </div>
-                    ${selEl.type === 'custom' ? `
-                      <div>
-                        <label class="block text-[10.5px] text-slate-500 mb-1">Özel Metin</label>
-                        <input type="text" value="${esc(selEl.customText || '')}" oninput="const e=STATE.siteSettings.printTemplates.cargoSlip.elements.find(x=>x.id==='${selEl.id}'); if(e){e.customText=this.value; markDirty(); renderCurrentTab();}" class="w-full h-8 px-2 rounded border border-slate-300 text-xs" />
-                      </div>
-                    ` : ''}
-                  </div>
-                ` : ''}
-
-                <div class="flex items-center justify-between text-[11px] pt-1">
-                  <label class="inline-flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer"><input type="checkbox" ${printShowGrid ? 'checked' : ''} onchange="printShowGrid=this.checked; renderCurrentTab();" /> Kılavuz Çizgisi</label>
-                  <button type="button" onclick="resetCargoSlipDefaultLayout()" class="text-slate-500 hover:text-slate-900 underline cursor-pointer">Varsayılana Dön</button>
+            <!-- 1:1 ENTEGRESHOP KARGO FİŞİ ŞABLON TASARLAMA ARACI (Görsel 6) -->
+            <div style="display:grid;grid-template-columns:1fr 225px;gap:14px;align-items:stretch;">
+              <!-- Left Live White Paper Preview on Grey Canvas -->
+              <div style="background:#cbd2d9;border:1px solid #b8c1cc;padding:14px;max-height:460px;overflow-y:auto;">
+                <div style="background:#ffffff;box-shadow:0 2px 10px rgba(15,23,42,0.14);min-height:410px;">
+                  ${renderEntegreCargoSlipSheet(null, true)}
                 </div>
               </div>
 
-              <!-- Right Interactive Drag & Drop Canvas -->
-              <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:18px;display:flex;flex-direction:column;align-items:center;overflow:auto;">
-                <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:8px;">Fare ile kutucukları sürükleyerek kargo fişi tasarımınızı özelleştirin (${esc(slip.paperSize)} • ${esc(slip.orientation)})</div>
-                <div
-                  id="cargoSlipDesignerCanvas"
-                  style="position:relative;width:${dims.widthPx}px;height:${dims.heightPx}px;background-color:#ffffff;border:1.5px solid #ef4444;box-shadow:0 8px 25px rgba(15,23,42,0.1);${printShowGrid ? 'background-image:radial-gradient(#cbd5e1 0.8px, transparent 0.8px);background-size:12px 12px;' : ''}${slip.sampleBgUrl ? `background-image:url(${esc(slip.sampleBgUrl)});background-size:cover;` : ''}"
-                >
-                  ${(slip.elements || []).map(el => {
-                    const isSel = el.id === printSelectedElId;
-                    return `
-                      <div
-                        id="slip-node-${el.id}"
-                        onmousedown="startSlipElementDrag(event, '${el.id}')"
-                        style="position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;min-height:${el.h}px;font-size:${el.fontSize || 12}px;font-weight:${el.bold ? '700' : '400'};text-align:${el.align || 'left'};padding:5px 8px;border-radius:3px;cursor:move;user-select:none;background:${isSel ? 'rgba(239,246,255,0.94)' : 'rgba(255,255,255,0.9)'};border:${isSel ? '2px solid #0d6efd' : (el.border ? '1px solid #334155' : '1px dashed #cbd5e1')};box-shadow:${isSel ? '0 0 0 3px rgba(13,110,253,0.15)' : 'none'};"
-                      >
-                        ${renderCargoElementInnerHtml(el)}
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
+              <!-- Right Scrollable Field Checkbox List -->
+              <div style="max-height:460px;overflow-y:auto;padding:4px 8px 4px 4px;display:flex;flex-direction:column;gap:8px;">
+                ${CARGO_SLIP_FIELD_LIST.map(fld => {
+                  const isChecked = (slip.fields || getDefaultCargoSlipFields())[fld.key] === true;
+                  return `
+                    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;font-weight:500;cursor:pointer;user-select:none;">
+                      <input
+                        type="checkbox"
+                        ${isChecked ? 'checked' : ''}
+                        onchange="toggleCargoSlipField('${fld.key}', this.checked)"
+                        style="width:15px;height:15px;accent-color:#6366f1;cursor:pointer;flex-shrink:0;"
+                      />
+                      <span>${fld.label}</span>
+                    </label>
+                  `;
+                }).join('')}
               </div>
             </div>
           `}
