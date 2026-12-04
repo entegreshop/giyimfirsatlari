@@ -1,4 +1,5 @@
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -656,12 +657,12 @@ function buildSeoPackage(data, targetCamp = null) {
       '@type': 'BreadcrumbList',
       itemListElement: targetCamp
         ? [
-            { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: `https://${dom}/` },
-            { '@type': 'ListItem', position: 2, name: targetCamp.tabTitle, item: canonicalUrl }
-          ]
+          { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: `https://${dom}/` },
+          { '@type': 'ListItem', position: 2, name: targetCamp.tabTitle, item: canonicalUrl }
+        ]
         : [
-            { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: `https://${dom}/` }
-          ]
+          { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: `https://${dom}/` }
+        ]
     },
     ...productSchemas
   ];
@@ -870,7 +871,58 @@ const server = http.createServer(async (req, res) => {
       if (!Array.isArray(data.orders)) data.orders = [];
       data.orders.unshift(newOrder);
       saveStoreData(data);
-      sendJson(res, 201, { ok: true, order: newOrder });
+
+      // Server-Side Meta Conversions API (CAPI) Purchase with Deduplication (event_id)
+      const fbCfg = data.siteSettings?.marketing?.facebookPixel || {};
+      const eventId = String(body.eventId || ('gf_pur_' + orderId));
+      if (fbCfg.enabled !== false && fbCfg.pixelId && fbCfg.capiAccessToken) {
+        try {
+          const sha256 = (v) => v ? crypto.createHash('sha256').update(String(v).trim().toLowerCase()).digest('hex') : undefined;
+          const cleanPhone = String(newOrder.customerPhone || '').replace(/\D/g, '');
+          const normPhone = cleanPhone ? (cleanPhone.startsWith('90') ? cleanPhone : '90' + cleanPhone.replace(/^0/, '')) : '';
+          const nameParts = String(newOrder.customerName || '').trim().split(/\s+/);
+          const clientIp = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || '';
+          const capiPayload = {
+            data: [{
+              event_name: 'Purchase',
+              event_time: Math.floor(Date.now() / 1000),
+              event_id: eventId,
+              action_source: 'website',
+              event_source_url: String(body.eventSourceUrl || `https://${data.siteSettings?.domain || 'giyimfirsatlari.com'}/`),
+              user_data: {
+                client_ip_address: clientIp || undefined,
+                client_user_agent: req.headers['user-agent'] || undefined,
+                ph: normPhone ? [sha256(normPhone)] : undefined,
+                fn: nameParts[0] ? [sha256(nameParts[0])] : undefined,
+                ln: nameParts.length > 1 ? [sha256(nameParts.slice(1).join(' '))] : undefined,
+                ct: newOrder.city ? [sha256(newOrder.city)] : undefined,
+                country: [sha256('tr')]
+              },
+              custom_data: {
+                currency: 'TRY',
+                value: Number(newOrder.grandTotal) || 0,
+                content_type: 'product',
+                content_ids: (newOrder.items || []).map(i => i.productId || i.title),
+                num_items: (newOrder.items || []).length || 1,
+                order_id: orderId
+              }
+            }],
+            ...(fbCfg.testEventCode ? { test_event_code: String(fbCfg.testEventCode).trim() } : {})
+          };
+          const postData = JSON.stringify(capiPayload);
+          const capiReq = https.request({
+            hostname: 'graph.facebook.com',
+            path: `/v20.0/${encodeURIComponent(String(fbCfg.pixelId).trim())}/events?access_token=${encodeURIComponent(String(fbCfg.capiAccessToken).trim())}`,
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(postData) }
+          }, (capiRes) => { capiRes.resume(); });
+          capiReq.on('error', () => { });
+          capiReq.write(postData);
+          capiReq.end();
+        } catch (capiErr) { }
+      }
+
+      sendJson(res, 201, { ok: true, order: newOrder, eventId });
       return;
     }
 

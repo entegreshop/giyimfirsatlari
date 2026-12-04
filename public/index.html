@@ -422,11 +422,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-ink mb-1.5">İl Seçiniz (81 İl) <span class="text-red-500">*</span></label>
-                <select id="custCity" required onchange="populateDistricts()" class="w-full px-4 py-3 rounded-xl border border-line bg-alabaster/50 focus:bg-white focus:border-ink focus:outline-none text-sm font-medium transition"></select>
+                <select id="custCity" required onchange="populateDistricts(); trackShippingAddressInfo();" class="w-full px-4 py-3 rounded-xl border border-line bg-alabaster/50 focus:bg-white focus:border-ink focus:outline-none text-sm font-medium transition"></select>
               </div>
               <div>
                 <label class="block text-xs font-bold text-ink mb-1.5">İlçe Seçiniz <span class="text-red-500">*</span></label>
-                <select id="custDistrict" required class="w-full px-4 py-3 rounded-xl border border-line bg-alabaster/50 focus:bg-white focus:border-ink focus:outline-none text-sm font-medium transition">
+                <select id="custDistrict" required onchange="trackShippingAddressInfo()" class="w-full px-4 py-3 rounded-xl border border-line bg-alabaster/50 focus:bg-white focus:border-ink focus:outline-none text-sm font-medium transition">
                   <option value="">Önce İl Seçiniz...</option>
                 </select>
               </div>
@@ -434,7 +434,7 @@
 
             <div>
               <label class="block text-xs font-bold text-ink mb-1.5">Açık Teslimat Adresiniz <span class="text-red-500">*</span></label>
-              <textarea id="custAddress" rows="2" required placeholder="Mahalle, Cadde/Sokak, Bina No, Daire No..." class="w-full px-4 py-3 rounded-xl border border-line bg-alabaster/50 focus:bg-white focus:border-ink focus:outline-none text-sm font-medium transition"></textarea>
+              <textarea id="custAddress" rows="2" required onblur="trackShippingAddressInfo()" onchange="trackShippingAddressInfo()" placeholder="Mahalle, Cadde/Sokak, Bina No, Daire No..." class="w-full px-4 py-3 rounded-xl border border-line bg-alabaster/50 focus:bg-white focus:border-ink focus:outline-none text-sm font-medium transition"></textarea>
             </div>
 
             <div class="space-y-2.5">
@@ -832,6 +832,7 @@
 
         renderStaticSections();
         renderAll();
+        trackViewContent(getActiveCampaign());
       } catch (err) {
         console.error('Storefront yüklenemedi:', err);
       }
@@ -891,8 +892,13 @@
     }
 
     function toggleUpsell(id, checked) {
-      if (checked) selectedUpsellIds.add(id);
-      else selectedUpsellIds.delete(id);
+      if (checked) {
+        selectedUpsellIds.add(id);
+        const up = (STORE.upsells || []).find(u => u.id === id);
+        if (up) trackAddToCart(getActiveCampaign(), { id: up.id, title: up.title, bundleUnitPrice: up.price }, 'Standart');
+      } else {
+        selectedUpsellIds.delete(id);
+      }
       renderCheckoutAndDrawer();
     }
 
@@ -1080,6 +1086,7 @@
       }
       renderAll();
       if (changed) {
+        trackViewContent(camp);
         const track = document.getElementById('bannerOverlayCarousel');
         if (track) track.scrollTo({ left: 0, behavior: 'smooth' });
       }
@@ -1160,7 +1167,9 @@
       });
 
       renderAll();
+      trackAddToCart(camp, prod, chosenSize);
       if (items.length === camp.requiredQty) {
+        trackInitiateCheckout();
         showToast(`🎉 ${camp.requiredQty}/${camp.requiredQty} Paket Tamamlandı! Diğer ürünler pasifleşti, siparişe geçebilirsiniz.`, '🎉');
       } else {
         showToast(`${prod.color} (${chosenSize}) eklendi • Paketi tamamlamak için ${camp.requiredQty - items.length} ürün kaldı`, '✓');
@@ -1203,6 +1212,7 @@
     function handlePrimaryBundleAction() {
       const pricing = computePricing();
       if (pricing.isComplete) {
+        trackInitiateCheckout();
         document.getElementById('siparis-bolumu').scrollIntoView({ behavior: 'smooth' });
       } else {
         document.getElementById('urun-koleksiyonu').scrollIntoView({ behavior: 'smooth' });
@@ -1602,7 +1612,7 @@
         pmOptions.push({ val: 'cod_card', badge: 'POS CİHAZI İLE', badgeCls: 'bg-neutral-100 text-neutral-600', title: '🏧 Kapıda Kredi Kartı', sub: 'Kurye POS cihazı ile tek çekim' });
       }
       document.getElementById('paymentMethodsGrid').innerHTML = pmOptions.map(pm => `
-        <label onclick="selectedPaymentMethod='${pm.val}'; renderCheckoutAndDrawer();" class="relative flex flex-col p-3.5 rounded-2xl border-2 cursor-pointer transition ${selectedPaymentMethod === pm.val ? 'border-ink bg-alabaster shadow-2xs' : 'border-line bg-white hover:border-neutral-400'}">
+        <label onclick="selectPaymentMethodOption('${pm.val}')" class="relative flex flex-col p-3.5 rounded-2xl border-2 cursor-pointer transition ${selectedPaymentMethod === pm.val ? 'border-ink bg-alabaster shadow-2xs' : 'border-line bg-white hover:border-neutral-400'}">
           <div class="flex items-center justify-between gap-1">
             <input type="radio" name="paymentMethod" value="${pm.val}" ${selectedPaymentMethod === pm.val ? 'checked' : ''} class="w-4 h-4 accent-ink" />
             <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${pm.badgeCls}">${pm.badge}</span>
@@ -1688,6 +1698,7 @@
       const modal = document.getElementById('quickViewModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      trackViewContent(camp, prod);
     }
 
     function renderQvGallery() {
@@ -1821,6 +1832,221 @@
     }
 
     // =========================================================================
+    // FULL E-COMMERCE PIXEL & ANALYTICS FUNNEL ENGINE
+    // (PageView, ViewContent, AddToCart, InitiateCheckout, AddShippingInfo, AddPaymentInfo, Purchase)
+    // =========================================================================
+    let funnelFlags = { checkoutFiredFor: '', shippingFiredFor: '', paymentFiredFor: '' };
+
+    function makeEventId(prefix) {
+      return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function getFunnelCartMeta() {
+      const camp = getActiveCampaign();
+      const items = getSelectedItems();
+      const pricing = computePricing();
+      const contentIds = items.length > 0
+        ? items.map(it => it.productId || it.title)
+        : (camp ? [camp.id] : []);
+      const contents = items.length > 0
+        ? items.map(it => ({ id: it.productId || it.title, quantity: 1, item_price: Math.round(pricing.unitCampaignPrice * 100) / 100 }))
+        : (camp ? [{ id: camp.id, quantity: 1, item_price: Number(camp.bundlePrice) || 0 }] : []);
+      return {
+        camp,
+        items,
+        pricing,
+        contentIds,
+        contents,
+        value: Number(pricing.grandTotal || camp?.bundlePrice || 0),
+        numItems: Math.max(1, items.length || Number(camp?.requiredQty) || 1)
+      };
+    }
+
+    function trackViewContent(camp, prod = null) {
+      try {
+        if (!camp) return;
+        const evId = makeEventId('gf_vc');
+        const id = prod ? prod.id : camp.id;
+        const name = prod ? prod.title : (camp.packName || camp.tabTitle);
+        const val = prod ? Math.round(getProductBundleUnitPrice(camp, prod) * 100) / 100 : (Number(camp.bundlePrice) || 0);
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'view_item',
+          ecommerce: { currency: 'TRY', value: val, items: [{ item_id: id, item_name: name, item_category: camp.tabTitle || 'Paket', price: val, quantity: 1 }] }
+        });
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'ViewContent', {
+            content_type: 'product',
+            content_ids: [id],
+            content_name: name,
+            content_category: camp.tabTitle || 'Kampanya Paketi',
+            value: val,
+            currency: 'TRY'
+          }, { eventID: evId });
+        }
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'view_item', {
+            currency: 'TRY',
+            value: val,
+            items: [{ item_id: id, item_name: name, item_category: camp.tabTitle || 'Paket', price: val, quantity: 1 }]
+          });
+        }
+        if (typeof window.ttq === 'object' && typeof window.ttq.track === 'function') {
+          window.ttq.track('ViewContent', { content_id: id, content_type: 'product', content_name: name, value: val, currency: 'TRY' });
+        }
+      } catch (e) {}
+    }
+
+    function trackAddToCart(camp, prod, chosenSize = '') {
+      try {
+        if (!prod) return;
+        const evId = makeEventId('gf_atc');
+        const val = camp ? Math.round(getProductBundleUnitPrice(camp, prod) * 100) / 100 : (Number(prod.bundleUnitPrice) || 0);
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'add_to_cart',
+          ecommerce: { currency: 'TRY', value: val, items: [{ item_id: prod.id, item_name: prod.title, item_variant: chosenSize, price: val, quantity: 1 }] }
+        });
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'AddToCart', {
+            content_type: 'product',
+            content_ids: [prod.id],
+            content_name: prod.title,
+            content_category: camp?.tabTitle || 'Kampanya Paketi',
+            contents: [{ id: prod.id, quantity: 1, item_price: val }],
+            value: val,
+            currency: 'TRY',
+            num_items: 1
+          }, { eventID: evId });
+        }
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'add_to_cart', {
+            currency: 'TRY',
+            value: val,
+            items: [{ item_id: prod.id, item_name: prod.title, item_variant: chosenSize, price: val, quantity: 1 }]
+          });
+        }
+        if (typeof window.ttq === 'object' && typeof window.ttq.track === 'function') {
+          window.ttq.track('AddToCart', { content_id: prod.id, content_type: 'product', content_name: prod.title, value: val, currency: 'TRY', quantity: 1 });
+        }
+      } catch (e) {}
+    }
+
+    function trackInitiateCheckout() {
+      try {
+        const meta = getFunnelCartMeta();
+        if (!meta.camp) return;
+        const sig = `${meta.camp.id}:${meta.items.length}:${meta.value}`;
+        if (funnelFlags.checkoutFiredFor === sig) return;
+        funnelFlags.checkoutFiredFor = sig;
+        const evId = makeEventId('gf_ic');
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'begin_checkout',
+          ecommerce: { currency: 'TRY', value: meta.value, items: meta.items.map(it => ({ item_id: it.productId, item_name: it.title, item_variant: it.size, quantity: 1 })) }
+        });
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'InitiateCheckout', {
+            content_type: 'product',
+            content_ids: meta.contentIds,
+            contents: meta.contents,
+            content_category: meta.camp.tabTitle || 'Kampanya Paketi',
+            num_items: meta.numItems,
+            value: meta.value,
+            currency: 'TRY'
+          }, { eventID: evId });
+        }
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'begin_checkout', { currency: 'TRY', value: meta.value });
+        }
+        if (typeof window.ttq === 'object' && typeof window.ttq.track === 'function') {
+          window.ttq.track('InitiateCheckout', { content_id: meta.camp.id, value: meta.value, currency: 'TRY', quantity: meta.numItems });
+        }
+      } catch (e) {}
+    }
+
+    function trackShippingAddressInfo(force = false) {
+      try {
+        const city = (document.getElementById('custCity')?.value || '').trim();
+        const district = (document.getElementById('custDistrict')?.value || '').trim();
+        const address = (document.getElementById('custAddress')?.value || '').trim();
+        if (!force && !city && address.length < 6) return;
+        const meta = getFunnelCartMeta();
+        const sig = `${meta.camp?.id || 'c'}:${city}:${district}`;
+        if (!force && funnelFlags.shippingFiredFor === sig) return;
+        if (funnelFlags.shippingFiredFor && force) return;
+        funnelFlags.shippingFiredFor = sig;
+
+        // Ensure InitiateCheckout is fired before shipping info
+        if (!funnelFlags.checkoutFiredFor) trackInitiateCheckout();
+
+        const evId = makeEventId('gf_ship');
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'add_shipping_info',
+          ecommerce: { currency: 'TRY', value: meta.value, shipping_tier: 'Şeffaf Kargo', city, district }
+        });
+        if (typeof window.fbq === 'function') {
+          window.fbq('trackCustom', 'AddShippingInfo', {
+            content_type: 'product',
+            content_ids: meta.contentIds,
+            num_items: meta.numItems,
+            value: meta.value,
+            currency: 'TRY',
+            city: city || 'TR',
+            district: district || ''
+          }, { eventID: evId });
+        }
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'add_shipping_info', { currency: 'TRY', value: meta.value, shipping_tier: 'Şeffaf Kargo' });
+        }
+      } catch (e) {}
+    }
+
+    function selectPaymentMethodOption(methodVal) {
+      selectedPaymentMethod = methodVal;
+      renderCheckoutAndDrawer();
+      trackAddPaymentInfo(methodVal, false);
+    }
+
+    function trackAddPaymentInfo(methodVal = selectedPaymentMethod, force = false) {
+      try {
+        const meta = getFunnelCartMeta();
+        const sig = `${meta.camp?.id || 'c'}:${methodVal}:${meta.value}`;
+        if (!force && funnelFlags.paymentFiredFor === sig) return;
+        if (funnelFlags.paymentFiredFor && force) return;
+        funnelFlags.paymentFiredFor = sig;
+
+        if (!funnelFlags.checkoutFiredFor) trackInitiateCheckout();
+
+        const evId = makeEventId('gf_pay');
+        const pmLabel = methodVal === 'online_card' ? 'Online Kredi Kartı' : (methodVal === 'cod_card' ? 'Kapıda Kredi Kartı' : 'Kapıda Nakit');
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'add_payment_info',
+          ecommerce: { currency: 'TRY', value: meta.value, payment_type: pmLabel }
+        });
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'AddPaymentInfo', {
+            content_type: 'product',
+            content_ids: meta.contentIds,
+            contents: meta.contents,
+            content_category: meta.camp?.tabTitle || 'Kampanya Paketi',
+            value: meta.value,
+            currency: 'TRY',
+            payment_method: pmLabel
+          }, { eventID: evId });
+        }
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'add_payment_info', { currency: 'TRY', value: meta.value, payment_type: pmLabel });
+        }
+        if (typeof window.ttq === 'object' && typeof window.ttq.track === 'function') {
+          window.ttq.track('AddPaymentInfo', { content_id: meta.camp?.id || 'pack', value: meta.value, currency: 'TRY' });
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
     // SUBMIT REAL BUNDLE ORDER TO BACKEND API (/api/store/orders)
     // =========================================================================
     async function submitBundleOrder(e) {
@@ -1833,11 +2059,16 @@
         return;
       }
 
+      // Ensure full funnel events (AddShippingInfo & AddPaymentInfo) fire before Purchase
+      trackShippingAddressInfo(true);
+      trackAddPaymentInfo(selectedPaymentMethod, true);
+
       const btn = document.getElementById('finalSubmitBtn');
       btn.disabled = true;
 
       const items = getSelectedItems();
       const chosenUpsells = STORE.upsells.filter(u => selectedUpsellIds.has(u.id)).map(u => ({ id: u.id, title: u.title, price: u.price }));
+      const purchaseEventId = makeEventId('gf_pur');
 
       try {
         const res = await fetch('/api/store/orders', {
@@ -1858,13 +2089,16 @@
             upsellTotal: pricing.upsellTotal,
             shippingFee: pricing.shippingFee,
             onlineDiscount: pricing.onlineDiscount,
-            grandTotal: pricing.grandTotal
+            grandTotal: pricing.grandTotal,
+            eventId: purchaseEventId,
+            eventSourceUrl: window.location.href
           })
         });
         const payload = await res.json();
         const ord = payload.order;
 
-        fireMarketingPurchaseEvents(ord);
+        fireMarketingPurchaseEvents(ord, payload.eventId || purchaseEventId);
+        funnelFlags = { checkoutFiredFor: '', shippingFiredFor: '', paymentFiredFor: '' };
 
         document.getElementById('successOrderCode').textContent = `Sipariş No: #${ord.id} • Alıcı: ${ord.customerName} (${ord.district}/${ord.city})`;
         document.getElementById('successBoxManifest').innerHTML = `
@@ -1887,11 +2121,13 @@
       }
     }
 
-    function fireMarketingPurchaseEvents(ord) {
+    function fireMarketingPurchaseEvents(ord, eventId = '') {
       try {
         const mkt = STORE?.siteSettings?.marketing || {};
         const total = Number(ord.grandTotal) || 0;
         const ids = (ord.items || []).map(i => i.productId || i.title);
+        const contents = (ord.items || []).map(i => ({ id: i.productId || i.title, quantity: 1 }));
+        const evId = eventId || makeEventId('gf_pur');
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({
           event: 'purchase',
@@ -1903,7 +2139,15 @@
           }
         });
         if (typeof window.fbq === 'function') {
-          window.fbq('track', 'Purchase', { value: total, currency: 'TRY', content_ids: ids, content_type: 'product', num_items: ids.length });
+          window.fbq('track', 'Purchase', {
+            value: total,
+            currency: 'TRY',
+            content_ids: ids,
+            contents,
+            content_type: 'product',
+            num_items: ids.length,
+            order_id: ord.id
+          }, { eventID: evId });
         }
         if (typeof window.gtag === 'function') {
           if (mkt.googleAnalytics?.enabled) {
