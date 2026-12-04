@@ -1835,7 +1835,7 @@
     // FULL E-COMMERCE PIXEL & ANALYTICS FUNNEL ENGINE
     // (PageView, ViewContent, AddToCart, InitiateCheckout, AddShippingInfo, AddPaymentInfo, Purchase)
     // =========================================================================
-    let funnelFlags = { checkoutFiredFor: '', shippingFiredFor: '', paymentFiredFor: '' };
+    let funnelFlags = { viewContentFired: false, addToCartFired: false, checkoutFired: false, shippingFired: false, paymentFired: false };
 
     function makeEventId(prefix) {
       return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -1864,7 +1864,8 @@
 
     function trackViewContent(camp, prod = null) {
       try {
-        if (!camp) return;
+        if (!camp || funnelFlags.viewContentFired) return;
+        funnelFlags.viewContentFired = true;
         const evId = makeEventId('gf_vc');
         const id = prod ? prod.id : camp.id;
         const name = prod ? prod.title : (camp.packName || camp.tabTitle);
@@ -1899,7 +1900,8 @@
 
     function trackAddToCart(camp, prod, chosenSize = '') {
       try {
-        if (!prod) return;
+        if (!prod || funnelFlags.addToCartFired) return;
+        funnelFlags.addToCartFired = true;
         const evId = makeEventId('gf_atc');
         const val = camp ? Math.round(getProductBundleUnitPrice(camp, prod) * 100) / 100 : (Number(prod.bundleUnitPrice) || 0);
         window.dataLayer = window.dataLayer || [];
@@ -1935,10 +1937,8 @@
     function trackInitiateCheckout() {
       try {
         const meta = getFunnelCartMeta();
-        if (!meta.camp) return;
-        const sig = `${meta.camp.id}:${meta.items.length}:${meta.value}`;
-        if (funnelFlags.checkoutFiredFor === sig) return;
-        funnelFlags.checkoutFiredFor = sig;
+        if (!meta.camp || funnelFlags.checkoutFired) return;
+        funnelFlags.checkoutFired = true;
         const evId = makeEventId('gf_ic');
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({
@@ -1967,18 +1967,16 @@
 
     function trackShippingAddressInfo(force = false) {
       try {
+        if (funnelFlags.shippingFired) return;
         const city = (document.getElementById('custCity')?.value || '').trim();
         const district = (document.getElementById('custDistrict')?.value || '').trim();
         const address = (document.getElementById('custAddress')?.value || '').trim();
         if (!force && !city && address.length < 6) return;
         const meta = getFunnelCartMeta();
-        const sig = `${meta.camp?.id || 'c'}:${city}:${district}`;
-        if (!force && funnelFlags.shippingFiredFor === sig) return;
-        if (funnelFlags.shippingFiredFor && force) return;
-        funnelFlags.shippingFiredFor = sig;
+        funnelFlags.shippingFired = true;
 
         // Ensure InitiateCheckout is fired before shipping info
-        if (!funnelFlags.checkoutFiredFor) trackInitiateCheckout();
+        if (!funnelFlags.checkoutFired) trackInitiateCheckout();
 
         const evId = makeEventId('gf_ship');
         window.dataLayer = window.dataLayer || [];
@@ -2011,13 +2009,11 @@
 
     function trackAddPaymentInfo(methodVal = selectedPaymentMethod, force = false) {
       try {
+        if (funnelFlags.paymentFired) return;
         const meta = getFunnelCartMeta();
-        const sig = `${meta.camp?.id || 'c'}:${methodVal}:${meta.value}`;
-        if (!force && funnelFlags.paymentFiredFor === sig) return;
-        if (funnelFlags.paymentFiredFor && force) return;
-        funnelFlags.paymentFiredFor = sig;
+        funnelFlags.paymentFired = true;
 
-        if (!funnelFlags.checkoutFiredFor) trackInitiateCheckout();
+        if (!funnelFlags.checkoutFired) trackInitiateCheckout();
 
         const evId = makeEventId('gf_pay');
         const pmLabel = methodVal === 'online_card' ? 'Online Kredi Kartı' : (methodVal === 'cod_card' ? 'Kapıda Kredi Kartı' : 'Kapıda Nakit');
@@ -2098,7 +2094,7 @@
         const ord = payload.order;
 
         fireMarketingPurchaseEvents(ord, payload.eventId || purchaseEventId);
-        funnelFlags = { checkoutFiredFor: '', shippingFiredFor: '', paymentFiredFor: '' };
+        funnelFlags = { viewContentFired: false, addToCartFired: false, checkoutFired: false, shippingFired: false, paymentFired: false };
 
         document.getElementById('successOrderCode').textContent = `Sipariş No: #${ord.id} • Alıcı: ${ord.customerName} (${ord.district}/${ord.city})`;
         document.getElementById('successBoxManifest').innerHTML = `
