@@ -453,7 +453,11 @@ const CARGO_SLIP_FIELD_LIST = [
   { key: 'productImage', label: 'Ürün Görseli', def: true },
   { key: 'productBarcode', label: 'Ürün Barkod Görseli', def: true },
   { key: 'productCode', label: 'Ürün Kodu', def: true },
-  { key: 'codAmount', label: 'Kapıda Tahsilat Tutarı', def: true }
+  { key: 'warehouseCode', label: 'Ürün Depo Yer Kodu', def: false },
+  { key: 'carrierName', label: 'Kargo Firması', def: false },
+  { key: 'paymentMethod', label: 'Ödeme Yöntemi', def: false },
+  { key: 'codAmount', label: 'Kapıda Tahsilat Tutarı', def: false },
+  { key: 'orderNote', label: 'Sipariş Notu', def: false }
 ];
 
 function getDefaultCargoSlipFields() {
@@ -493,16 +497,18 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
         img: it.img || '',
         code: it.productId || ('STK' + String(i + 1).padStart(7, '0')),
         name: `${it.title || 'Ürün'} (${it.color || 'Standart'}, ${it.size || 'M'})`,
+        warehouse: 'A-01',
         qty: '1.00'
       }))
-    : Array.from({ length: 6 }).map(() => ({
+    : Array.from({ length: 8 }).map(() => ({
         img: '',
         code: 'STK0000000',
         name: 'Ürün adı (Beyaz, L)',
+        warehouse: 'A-01',
         qty: '1.00'
       }));
 
-  const miniBarcodeSvg = `<svg width="64" height="16" viewBox="0 0 64 16" style="display:inline-block;vertical-align:middle;"><rect x="1" y="1" width="2" height="14" fill="#111"/><rect x="5" y="1" width="1" height="14" fill="#111"/><rect x="8" y="1" width="3" height="14" fill="#111"/><rect x="13" y="1" width="1" height="14" fill="#111"/><rect x="16" y="1" width="2" height="14" fill="#111"/><rect x="20" y="1" width="3" height="14" fill="#111"/><rect x="25" y="1" width="1" height="14" fill="#111"/><rect x="28" y="1" width="2" height="14" fill="#111"/><rect x="33" y="1" width="1" height="14" fill="#111"/><rect x="36" y="1" width="3" height="14" fill="#111"/><rect x="41" y="1" width="2" height="14" fill="#111"/><rect x="45" y="1" width="1" height="14" fill="#111"/><rect x="48" y="1" width="2" height="14" fill="#111"/><rect x="53" y="1" width="3" height="14" fill="#111"/><rect x="58" y="1" width="2" height="14" fill="#111"/></svg>`;
+  const bottomBarcodeSvg = `<svg width="210" height="34" viewBox="0 0 210 34" style="display:block;margin:0 auto;"><rect x="6" y="2" width="3" height="28" fill="#000"/><rect x="12" y="2" width="1.5" height="28" fill="#000"/><rect x="16" y="2" width="4" height="28" fill="#000"/><rect x="24" y="2" width="2" height="28" fill="#000"/><rect x="29" y="2" width="1.5" height="28" fill="#000"/><rect x="34" y="2" width="4" height="28" fill="#000"/><rect x="42" y="2" width="2" height="28" fill="#000"/><rect x="48" y="2" width="3" height="28" fill="#000"/><rect x="55" y="2" width="1.5" height="28" fill="#000"/><rect x="60" y="2" width="4" height="28" fill="#000"/><rect x="68" y="2" width="2" height="28" fill="#000"/><rect x="74" y="2" width="3" height="28" fill="#000"/><rect x="81" y="2" width="1.5" height="28" fill="#000"/><rect x="86" y="2" width="4" height="28" fill="#000"/><rect x="94" y="2" width="2" height="28" fill="#000"/><rect x="100" y="2" width="3" height="28" fill="#000"/><rect x="108" y="2" width="1.5" height="28" fill="#000"/><rect x="113" y="2" width="4" height="28" fill="#000"/><rect x="121" y="2" width="2" height="28" fill="#000"/><rect x="127" y="2" width="3" height="28" fill="#000"/><rect x="134" y="2" width="1.5" height="28" fill="#000"/><rect x="139" y="2" width="4" height="28" fill="#000"/><rect x="147" y="2" width="2" height="28" fill="#000"/><rect x="153" y="2" width="3" height="28" fill="#000"/><rect x="160" y="2" width="1.5" height="28" fill="#000"/><rect x="165" y="2" width="4" height="28" fill="#000"/><rect x="173" y="2" width="2" height="28" fill="#000"/><rect x="179" y="2" width="3" height="28" fill="#000"/><rect x="186" y="2" width="1.5" height="28" fill="#000"/><rect x="191" y="2" width="4" height="28" fill="#000"/><rect x="199" y="2" width="2.5" height="28" fill="#000"/></svg>`;
 
   const metaPairs = [];
   if (f.orderNo) metaPairs.push(`<span><strong>Sipariş No:</strong> ${esc(orderIdText)}</span>`);
@@ -510,6 +516,8 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
   if (f.invoiceDate) metaPairs.push(`<span><strong>Fatura Tarihi:</strong> ${esc(dateStr)}</span>`);
   if (f.invoiceTime) metaPairs.push(`<span><strong>Fatura Saati:</strong> ${esc(timeStr)}</span>`);
   if (f.dispatchDate) metaPairs.push(`<span><strong>Sevk Tarihi:</strong> ${esc(dateStr)}</span>`);
+  if (f.carrierName) metaPairs.push(`<span><strong>Kargo:</strong> Şeffaf Kargo</span>`);
+  if (f.paymentMethod) metaPairs.push(`<span><strong>Ödeme:</strong> ${esc(ord ? (payLabel[ord.paymentMethod] || ord.paymentMethod) : 'Kapıda Nakit')}</span>`);
 
   const extraInvoiceRows = [];
   if (f.memberName) extraInvoiceRows.push(`<div><strong>Üye Adı - Soyadı:</strong> ${esc(deliveryName)}</div>`);
@@ -517,15 +525,16 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
   if (f.invoiceAddress) extraInvoiceRows.push(`<div><strong>Fatura Adresi:</strong> ${esc(addressText)} (${esc(cityDistrict)})</div>`);
   if (f.taxOffice) extraInvoiceRows.push(`<div><strong>Vergi Dairesi:</strong> Merkez V.D.</div>`);
   if (f.taxNumber) extraInvoiceRows.push(`<div><strong>Vergi/TCK No:</strong> 11111111111</div>`);
+  if (f.orderNote) extraInvoiceRows.push(`<div><strong>Sipariş Notu:</strong> Şeffaf kargo paketi ile kontrol edilerek teslim edilecektir.</div>`);
 
   return `
-    <div style="background:#ffffff;color:#0f172a;padding:${isPreviewMode ? '14px 18px 20px' : '16px 20px'};font-family:'Inter',Arial,sans-serif;${slip.sampleBgUrl ? `background-image:url(${esc(slip.sampleBgUrl)});background-size:cover;` : ''}">
+    <div style="background:#ffffff;color:#0f172a;padding:${isPreviewMode ? '12px 18px 18px' : '16px 20px'};font-family:'Inter',Arial,sans-serif;${slip.sampleBgUrl ? `background-image:url(${esc(slip.sampleBgUrl)});background-size:cover;` : ''}">
       ${f.logo ? `
-        <div style="display:flex;justify-content:center;margin-bottom:10px;">
-          <div style="border:1px solid #f1f5f9;padding:8px 24px;min-width:190px;text-align:center;">
+        <div style="display:flex;justify-content:center;margin-bottom:8px;">
+          <div style="border:1px solid #f1f5f9;padding:8px 28px;min-width:190px;text-align:center;">
             ${logoUrl
               ? `<img src="${esc(logoUrl)}" alt="${esc(brand)}" style="max-height:36px;margin:0 auto;object-fit:contain;" />`
-              : `<span style="font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#334155;">${esc(brand)}</span>`
+              : `<span style="font-size:21px;font-weight:800;letter-spacing:-0.5px;color:#334155;">${esc(brand)}</span>`
             }
           </div>
         </div>
@@ -533,19 +542,19 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
 
       <div style="border:2px solid #000000;">
         ${f.deliveryTitle ? `
-          <div style="border-bottom:2px solid #000000;padding:7px 10px;text-align:center;font-size:15px;font-weight:800;color:#000000;">
+          <div style="border-bottom:2px solid #000000;padding:7px 10px;text-align:center;font-size:16px;font-weight:800;color:#000000;">
             ${esc(deliveryName)}
           </div>
         ` : ''}
 
         ${f.customerPhone ? `
-          <div style="border-bottom:2px solid #000000;padding:6px 10px;text-align:center;font-size:14.5px;font-weight:800;color:#000000;letter-spacing:0.3px;">
+          <div style="border-bottom:2px solid #000000;padding:6px 10px;text-align:center;font-size:15px;font-weight:800;color:#000000;letter-spacing:0.3px;">
             ${esc(phoneText)}
           </div>
         ` : ''}
 
         ${f.deliveryAddress ? `
-          <div style="border-bottom:2px solid #000000;padding:10px 14px;text-align:center;font-size:14px;font-weight:700;line-height:1.38;color:#000000;">
+          <div style="border-bottom:2px solid #000000;padding:14px 12px;text-align:center;font-size:14.5px;font-weight:700;line-height:1.4;color:#000000;">
             <div>${esc(addressText)}${f.postalCode ? ' — PK: 34000' : ''}</div>
             <div style="margin-top:2px;">${esc(cityDistrict)}</div>
           </div>
@@ -571,15 +580,15 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
 
         ${f.productList ? `
           <div style="padding:8px 10px;">
-            <table style="width:100%;border-collapse:collapse;font-size:10.5px;color:#000000;">
+            <table style="width:100%;border-collapse:collapse;font-size:10px;color:#000000;">
               <tbody>
                 ${items.map(it => `
                   <tr>
-                    ${f.productImage ? `<td style="padding:3.5px 4px;width:44px;color:#334155;">${it.img ? `<img src="${esc(it.img)}" style="width:24px;height:28px;object-fit:cover;border-radius:2px;border:1px solid #cbd5e1;" />` : 'Görsel'}</td>` : ''}
-                    ${f.productCode ? `<td style="padding:3.5px 6px;font-family:monospace;white-space:nowrap;width:84px;">${esc(it.code)}</td>` : ''}
-                    <td style="padding:3.5px 6px;">${esc(it.name)}</td>
-                    ${f.productBarcode ? `<td style="padding:3.5px 6px;text-align:right;white-space:nowrap;">${miniBarcodeSvg}</td>` : ''}
-                    <td style="padding:3.5px 4px;text-align:right;font-weight:800;white-space:nowrap;width:36px;">${esc(it.qty)}</td>
+                    ${f.productImage ? `<td style="padding:3.5px 4px;width:44px;color:#111827;">${it.img ? `<img src="${esc(it.img)}" style="width:24px;height:28px;object-fit:cover;border-radius:2px;border:1px solid #cbd5e1;" />` : 'Görsel'}</td>` : ''}
+                    ${f.productCode ? `<td style="padding:3.5px 6px;font-family:monospace;white-space:nowrap;width:82px;color:#111827;">${esc(it.code)}</td>` : ''}
+                    <td style="padding:3.5px 6px;color:#111827;">${esc(it.name)}</td>
+                    ${f.warehouseCode ? `<td style="padding:3.5px 4px;font-family:monospace;color:#475569;white-space:nowrap;">${esc(it.warehouse)}</td>` : ''}
+                    <td style="padding:3.5px 4px;text-align:right;font-weight:800;white-space:nowrap;width:36px;color:#000000;">${esc(it.qty)}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -587,6 +596,15 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
           </div>
         ` : ''}
       </div>
+
+      ${f.productBarcode ? `
+        <div style="margin-top:8px;display:flex;justify-content:center;">
+          <div style="border:1.5px solid #000000;padding:6px 18px;text-align:center;">
+            ${bottomBarcodeSvg}
+            <div style="font-family:monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;margin-top:2px;color:#000000;">${esc(orderIdText)}</div>
+          </div>
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -643,7 +661,7 @@ function renderPrintsSettingsView() {
 
   const modalHtml = !printModalOpen ? '' : `
     <div style="position:fixed;inset:0;background:rgba(15,23,42,0.52);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeCargoSlipDesignerModal()">
-      <div style="background:#ffffff;border-radius:6px;width:100%;max-width:${printModalActiveTab === 'designer' ? '980px' : '760px'};box-shadow:0 25px 60px rgba(15,23,42,0.32);overflow:hidden;display:flex;flex-direction:column;max-height:92vh;">
+      <div style="background:#ffffff;border-radius:6px;width:100%;max-width:780px;box-shadow:0 25px 60px rgba(15,23,42,0.32);overflow:hidden;display:flex;flex-direction:column;max-height:92vh;">
         <!-- Bright Royal Blue Header (1:1 Screenshot) -->
         <div style="background:#0d6efd;color:#ffffff;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;">
           <div>
@@ -654,18 +672,15 @@ function renderPrintsSettingsView() {
         </div>
 
         <!-- Sub-Tabs Row: Genel Bilgiler | Şablon Tasarlama Aracı -->
-        <div style="background:#f3f4f6;padding:8px 18px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;">
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button type="button" onclick="printModalActiveTab='general'; renderCurrentTab();" style="padding:10px 18px;border:none;border-radius:4px 4px 0 0;background:${printModalActiveTab === 'general' ? '#ffffff' : 'transparent'};color:${printModalActiveTab === 'general' ? '#0f172a' : '#475569'};font-size:12.5px;font-weight:${printModalActiveTab === 'general' ? '700' : '600'};cursor:pointer;">
+        <div style="background:#f8fafc;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" onclick="printModalActiveTab='general'; renderCurrentTab();" style="padding:8px 16px;border:${printModalActiveTab === 'general' ? '1px solid #0f172a' : '1px solid transparent'};border-radius:3px;background:${printModalActiveTab === 'general' ? '#ffffff' : 'transparent'};color:${printModalActiveTab === 'general' ? '#0f172a' : '#475569'};font-size:12px;font-weight:${printModalActiveTab === 'general' ? '700' : '600'};cursor:pointer;">
               Genel Bilgiler
             </button>
-            <button type="button" onclick="printModalActiveTab='designer'; renderCurrentTab();" style="padding:10px 18px;border:none;border-radius:4px 4px 0 0;background:${printModalActiveTab === 'designer' ? '#ffffff' : 'transparent'};color:${printModalActiveTab === 'designer' ? '#0d6efd' : '#475569'};font-size:12.5px;font-weight:${printModalActiveTab === 'designer' ? '700' : '600'};cursor:pointer;">
+            <button type="button" onclick="printModalActiveTab='designer'; renderCurrentTab();" style="padding:8px 16px;border:${printModalActiveTab === 'designer' ? '1px solid #0f172a' : '1px solid transparent'};border-radius:3px;background:${printModalActiveTab === 'designer' ? '#ffffff' : 'transparent'};color:${printModalActiveTab === 'designer' ? '#0f172a' : '#475569'};font-size:12px;font-weight:${printModalActiveTab === 'designer' ? '700' : '600'};cursor:pointer;">
               Şablon Tasarlama Aracı
             </button>
           </div>
-          <button type="button" onclick="window.openPrintSlip()" style="margin-bottom:6px;padding:5px 12px;border-radius:4px;background:#ffffff;border:1px solid #cbd5e1;color:#1e293b;font-size:11.5px;font-weight:700;cursor:pointer;">
-            🖨️ Canlı Baskı Önizle
-          </button>
         </div>
 
         <!-- Modal Body -->
@@ -789,7 +804,7 @@ function renderPrintsSettingsView() {
             </div>
             <div class="flex items-center justify-between pt-3 border-t border-slate-100">
               <button type="button" onclick="window.openPrintSlip()" class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">🖨️ Örnek Çıktı Gör</button>
-              <button type="button" onclick="openCargoSlipDesignerModal('${c.primary ? 'general' : 'designer'}')" class="px-4 py-1.5 rounded bg-[#0d6efd] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">✎ Şablonu Tasarla / Düzenle</button>
+              <button type="button" onclick="openCargoSlipDesignerModal('designer')" class="px-4 py-1.5 rounded bg-[#0d6efd] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">✎ Şablonu Tasarla / Düzenle</button>
             </div>
           </div>
         `).join('')}
