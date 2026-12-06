@@ -136,6 +136,12 @@ function checkRateLimit(ip) {
 function ensureMarketingDefaults(data) {
   if (!data.siteSettings) data.siteSettings = {};
   const defS = DEFAULT_STORE_DATA.siteSettings;
+  if (!data.siteSettings.logoUrl && data.siteSettings.logoDisabled !== true) {
+    data.siteSettings.logoUrl = defS.logoUrl || '/giyimfirsatlari-logo.png';
+  }
+  if (!data.siteSettings.logoHeight) {
+    data.siteSettings.logoHeight = defS.logoHeight || 40;
+  }
   for (const modKey of ['marketing', 'printTemplates', 'paymentSettings', 'shippingSettings', 'notificationSettings', 'erpSettings', 'xmlFeeds']) {
     if (data.siteSettings[modKey] === undefined) {
       data.siteSettings[modKey] = JSON.parse(JSON.stringify(defS[modKey]));

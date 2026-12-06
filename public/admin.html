@@ -503,6 +503,26 @@
       });
     }
 
+    async function handleAdminLogoUpload(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      try {
+        notify('Logo yükleniyor...');
+        const uploaded = await uploadFileToServer(file);
+        if (!STATE.siteSettings) STATE.siteSettings = {};
+        STATE.siteSettings.logoUrl = uploaded.url;
+        STATE.siteSettings.logoDisabled = false;
+        markDirty();
+        renderCurrentTab();
+        notify('Logo yüklendi! Yayına almak için "Kaydet" butonuna basın.');
+      } catch (err) {
+        notify(err.message || 'Logo yüklenemedi', 'error');
+      } finally {
+        if (inputEl) inputEl.value = '';
+      }
+    }
+    window.handleAdminLogoUpload = handleAdminLogoUpload;
+
     async function loadAdminData() {
       const res = await fetch('/api/admin/config');
       if (res.status === 401) {
@@ -3080,6 +3100,38 @@
               }).join('')}
             </div>
             <div class="flex-1 w-full space-y-5">
+              <div class="entegre-card p-6 space-y-4">
+                <h3 class="text-[15px] font-bold text-slate-900 border-b border-slate-100 pb-2.5">Mağaza Logosu (Header, Footer &amp; Kargo Fişi)</h3>
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                  <div class="w-full sm:w-64 h-24 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center p-3 overflow-hidden shrink-0">
+                    ${s.logoUrl
+                      ? `<img src="${esc(s.logoUrl)}" alt="${esc(s.brandName || 'Logo')}" style="max-height:${Math.min(72, Math.max(24, Number(s.logoHeight) || 40))}px;width:auto;" class="object-contain" />`
+                      : `<div class="flex items-center gap-2 text-slate-400 text-xs font-semibold"><span class="w-9 h-9 rounded-lg bg-slate-900 text-white font-serif italic font-bold flex items-center justify-center">${esc((s.logoLetter || 'GF').toUpperCase())}</span><span>Logo Yok (Harf İkonu)</span></div>`}
+                  </div>
+                  <div class="flex-1 w-full space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1565c0] hover:bg-[#0d47a1] text-white font-bold cursor-pointer transition">
+                        <span>📤 Bilgisayardan Logo Yükle</span>
+                        <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="handleAdminLogoUpload(this)" class="hidden" />
+                      </label>
+                      <button type="button" onclick="STATE.siteSettings.logoUrl='/giyimfirsatlari-logo.png'; STATE.siteSettings.logoDisabled=false; markDirty(); renderCurrentTab();" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer">Varsayılan Logo</button>
+                      ${s.logoUrl ? `<button type="button" onclick="STATE.siteSettings.logoUrl=''; STATE.siteSettings.logoDisabled=true; markDirty(); renderCurrentTab();" class="px-3 py-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-semibold cursor-pointer">Logoyu Kaldır</button>` : ''}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div class="sm:col-span-2">
+                        <label class="block font-semibold text-slate-700 mb-1">Logo Görsel URL</label>
+                        <input type="text" value="${esc(s.logoUrl || '')}" placeholder="/giyimfirsatlari-logo.png veya https://..." oninput="STATE.siteSettings.logoUrl=this.value.trim(); STATE.siteSettings.logoDisabled=!this.value.trim(); markDirty();" class="w-full h-[36px] px-3 rounded border border-[#d5dbe3] font-mono text-[11px]" />
+                      </div>
+                      <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Logo Yüksekliği: <span id="admLogoHVal" class="font-mono text-[#1565c0]">${Number(s.logoHeight) || 40}px</span></label>
+                        <input type="range" min="24" max="64" value="${Number(s.logoHeight) || 40}" oninput="STATE.siteSettings.logoHeight=Number(this.value)||40; const el=document.getElementById('admLogoHVal'); if(el) el.textContent=this.value+'px'; markDirty();" class="w-full accent-[#1565c0] mt-2" />
+                      </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Şeffaf arka planlı yatay PNG veya SVG logo önerilir. Yükledikten sonra sağ alttaki <strong>Kaydet</strong> butonuna basın.</p>
+                  </div>
+                </div>
+              </div>
+
               <div class="entegre-card p-6 space-y-4">
                 <h3 class="text-[15px] font-bold text-slate-900 border-b border-slate-100 pb-2.5">Mağaza &amp; Alan Adı Kimliği</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">

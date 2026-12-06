@@ -79,16 +79,17 @@
   <!-- 2. DYNAMIC BRAND HEADER -->
   <header class="bg-white/90 backdrop-blur-md border-b border-line">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="/" class="flex items-center gap-3">
-        <div id="brandLogoBox" class="w-10 h-10 rounded-xl bg-ink text-white flex items-center justify-center font-serif italic text-base font-bold tracking-tight shadow-sm overflow-hidden">
+      <a href="/" class="flex items-center gap-3 min-w-0">
+        <div id="brandLogoBox" class="hidden w-10 h-10 rounded-xl bg-ink text-white items-center justify-center font-serif italic text-base font-bold tracking-tight shadow-sm overflow-hidden shrink-0">
           GF
         </div>
-        <div>
+        <img id="brandLogoImg" src="/giyimfirsatlari-logo.png" alt="GİYİM FIRSATLARI" style="height: 40px; width: auto;" class="object-contain shrink-0 max-w-[175px] sm:max-w-[230px]" />
+        <div id="brandTextBlock" class="min-w-0">
           <div class="flex items-center gap-2">
-            <span id="brandNameText" class="font-extrabold tracking-tight text-base sm:text-lg text-ink">GİYİM FIRSATLARI</span>
+            <span id="brandNameText" class="hidden font-extrabold tracking-tight text-base sm:text-lg text-ink">GİYİM FIRSATLARI</span>
             <span id="brandBadgeText" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-bronze-100 text-bronze-700">Çok Al Az Öde</span>
           </div>
-          <p id="brandSloganText" class="text-[11px] text-neutral-500 hidden sm:block">Kendi Kombin Kutunu Oluştur • Şeffaf Kargo & Kapıda Ödeme</p>
+          <p id="brandSloganText" class="text-[11px] text-neutral-500 hidden md:block">Kendi Kombin Kutunu Oluştur • Şeffaf Kargo & Kapıda Ödeme</p>
         </div>
       </a>
 
@@ -491,7 +492,8 @@
     <!-- CORPORATE FOOTER FOR GIYIMFIRSATLARI.COM -->
     <footer class="pt-8 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
       <div class="flex items-center gap-2.5">
-        <span class="w-7 h-7 rounded-lg bg-ink text-white font-serif italic font-bold flex items-center justify-center text-xs">GF</span>
+        <img id="footerBrandLogoImg" src="/giyimfirsatlari-logo.png" alt="giyimfirsatlari.com" class="h-7 w-auto object-contain" />
+        <span id="footerBrandLetter" class="hidden w-7 h-7 rounded-lg bg-ink text-white font-serif italic font-bold items-center justify-center text-xs">GF</span>
         <span>© 2026 <strong class="text-ink">giyimfirsatlari.com</strong> — Şeffaf Kargo & Çoklu Kutu Alışveriş Platformu</span>
       </div>
       <div class="flex flex-wrap items-center gap-4 font-semibold">
@@ -787,10 +789,37 @@
         document.getElementById('brandSloganText').textContent = s.brandSlogan || '';
 
         const logoBox = document.getElementById('brandLogoBox');
+        const logoImg = document.getElementById('brandLogoImg');
+        const brandNameEl = document.getElementById('brandNameText');
+        const footerLogoImg = document.getElementById('footerBrandLogoImg');
+        const footerLetter = document.getElementById('footerBrandLetter');
+        const logoH = Math.min(64, Math.max(24, Number(s.logoHeight) || 40));
+
         if (s.logoUrl) {
-          logoBox.innerHTML = `<img src="${esc(s.logoUrl)}" alt="${esc(s.brandName)}" class="w-full h-full object-cover" />`;
+          if (logoImg) {
+            logoImg.src = s.logoUrl;
+            logoImg.alt = s.brandName || 'GİYİM FIRSATLARI';
+            logoImg.style.height = logoH + 'px';
+            logoImg.classList.remove('hidden');
+          }
+          if (logoBox) { logoBox.classList.add('hidden'); logoBox.classList.remove('flex'); }
+          if (brandNameEl) brandNameEl.classList.add('hidden');
+          if (footerLogoImg) { footerLogoImg.src = s.logoUrl; footerLogoImg.classList.remove('hidden'); }
+          if (footerLetter) { footerLetter.classList.add('hidden'); footerLetter.classList.remove('flex'); }
         } else {
-          logoBox.textContent = (s.logoLetter || 'GF').toUpperCase();
+          if (logoImg) logoImg.classList.add('hidden');
+          if (logoBox) {
+            logoBox.textContent = (s.logoLetter || 'GF').toUpperCase();
+            logoBox.classList.remove('hidden');
+            logoBox.classList.add('flex');
+          }
+          if (brandNameEl) brandNameEl.classList.remove('hidden');
+          if (footerLogoImg) footerLogoImg.classList.add('hidden');
+          if (footerLetter) {
+            footerLetter.textContent = (s.logoLetter || 'GF').toUpperCase();
+            footerLetter.classList.remove('hidden');
+            footerLetter.classList.add('flex');
+          }
         }
 
         document.getElementById('sizeRobotHeaderBtn').style.display = s.showSizeAssistant === false ? 'none' : '';
