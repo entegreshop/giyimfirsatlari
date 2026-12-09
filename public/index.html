@@ -1518,7 +1518,9 @@
         const activeMedia = mediaList[activeIdx];
         const videoSlotIdx = mediaList.findIndex(m => m.type === 'video');
         const prodRegular = getProductRegularPrice(camp, prod);
-        const prodUnitCost = formatTL(getProductBundleUnitPrice(camp, prod));
+        const prodBundleUnitNum = getProductBundleUnitPrice(camp, prod);
+        const prodUnitCost = formatTL(prodBundleUnitNum);
+        const prodDiscountPct = prodRegular > prodBundleUnitNum ? Math.round((1 - (prodBundleUnitNum / prodRegular)) * 100) : 0;
 
         return `
           <article class="group bg-white rounded-2xl sm:rounded-3xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emeraldLux-600/15' : 'border-line'} ${isPassiveCard ? 'opacity-50 grayscale-[35%] select-none' : 'hover:shadow-editorial'} overflow-hidden shadow-card transition-all duration-300 flex flex-col">
@@ -1558,8 +1560,8 @@
                 `).join('')}
               </div>
 
-              <div class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] sm:text-xs font-mono font-extrabold shadow-md ring-1 ring-white/30">
-                Kutuyla: ${prodUnitCost}
+              <div class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-1 rounded-xl bg-black/90 backdrop-blur text-white text-[10px] sm:text-[11px] font-mono font-semibold shadow-sm">
+                Kutuyla: <strong class="text-white font-extrabold">${prodUnitCost}</strong>
               </div>
             </div>
 
@@ -1569,12 +1571,15 @@
                   <span>Renk: <strong class="text-ink">${esc(prod.color)}</strong></span>
                 </div>
                 <h3 onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="text-xs sm:text-sm font-bold text-ink mt-1 line-clamp-2 leading-snug ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer hover:text-bronze-600'} transition">${esc(prod.title)}</h3>
-                <div class="mt-2 flex items-baseline justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80">
-                  <div class="flex items-baseline gap-1.5">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wide text-emerald-800">Kutuyla</span>
-                    <span class="text-base sm:text-lg font-black text-emerald-700 font-mono leading-none">${prodUnitCost}</span>
+                <div class="mt-2.5 flex items-center gap-2.5">
+                  ${prodDiscountPct > 0 ? `<span class="px-2 py-1.5 rounded-md bg-[#15803d] text-white text-xs sm:text-sm font-extrabold font-mono leading-none shrink-0">%${prodDiscountPct}</span>` : ''}
+                  <div class="flex flex-col leading-tight">
+                    <span class="text-xs sm:text-[13px] font-semibold text-[#15803d] line-through decoration-[#15803d] decoration-[1.5px] font-mono">${formatTL(prodRegular)}</span>
+                    <div class="flex items-baseline gap-1 text-[#15803d]">
+                      <span class="text-[10px] font-extrabold uppercase tracking-wide">Kutuyla</span>
+                      <span class="text-base sm:text-lg font-black font-mono leading-none">${prodUnitCost}</span>
+                    </div>
                   </div>
-                  <span class="text-xs sm:text-sm font-bold text-neutral-600 line-through decoration-red-500 decoration-2 font-mono leading-none">${formatTL(prodRegular)}</span>
                 </div>
               </div>
 
@@ -1610,7 +1615,7 @@
                       <button type="button" onclick="removeOneProductFromBox('${esc(prod.id)}')" class="py-2.5 sm:py-3 px-3 rounded-xl font-extrabold text-xs bg-alabaster hover:bg-red-50 text-neutral-600 hover:text-red-600 border border-line transition cursor-pointer shrink-0">✕</button>
                     </div>
                   ` : `
-                    <button type="button" onclick="addProductToBox('${esc(prod.id)}')" class="w-full py-2.5 sm:py-3 px-3 rounded-xl font-extrabold text-xs sm:text-[13px] bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition cursor-pointer">+ Kutuya Ekle</button>
+                    <button type="button" onclick="addProductToBox('${esc(prod.id)}')" class="w-full py-2.5 sm:py-3 px-3 rounded-xl font-extrabold text-xs sm:text-[13px] bg-black hover:bg-neutral-900 text-white transition cursor-pointer">+ Kutuya Ekle</button>
                   `
                 )}
               </div>
