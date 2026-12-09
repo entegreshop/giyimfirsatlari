@@ -45,6 +45,27 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 // =========================================================================
 const activeSessions = new Map(); // token -> { username, expiresAt }
 const loginAttempts = new Map();  // ip -> { count, resetAt }
+const liveVisitors = new Map();   // sid -> { lastSeen, device }
+const dailySeenSessions = new Map(); // 'YYYY-MM-DD' -> { visitors: Set, carts: Set, checkouts: Set, addresses: Set }
+
+function getTodayKeyTr() {
+  const now = new Date(Date.now() + 3 * 3600 * 1000);
+  return now.toISOString().slice(0, 10);
+}
+
+function getLiveVisitorSnapshot() {
+  const cutoff = Date.now() - 10 * 60 * 1000;
+  let total = 0, desktop = 0, mobile = 0;
+  for (const [sid, rec] of liveVisitors.entries()) {
+    if (rec.lastSeen < cutoff) { liveVisitors.delete(sid); continue; }
+    total++;
+    if (rec.device === 'mobile') mobile++;
+    else desktop++;
+  }
+  const desktopPct = total > 0 ? Math.round((desktop / total) * 100) : 0;
+  const mobilePct = total > 0 ? (100 - desktopPct) : 0;
+  return { total, desktop, mobile, desktopPct, mobilePct };
+}
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function hashPassword(password, saltHex) {
@@ -152,6 +173,12 @@ function ensureMarketingDefaults(data) {
         }
       }
     }
+  }
+  if (!data.analytics || typeof data.analytics !== 'object') {
+    data.analytics = { daily: {}, resetAt: null };
+  }
+  if (!data.analytics.daily || typeof data.analytics.daily !== 'object') {
+    data.analytics.daily = {};
   }
   return data;
 }
@@ -995,6 +1022,36 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // PUBLIC REAL-TIME ANALYTICS TRACKER (page_view, heartbeat, add_to_cart, begin_checkout, address_entered)
+    if (pathname === '/api/store/analytics' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const event = String(body.event || 'page_view').trim();
+      const sid = String(body.sid || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || ('anon_' + getClientIp(req));
+      const device = body.device === 'mobile' ? 'mobile' : 'desktop';
+      liveVisitors.set(sid, { lastSeen: Date.now(), device });
+
+      const allowedEvents = { page_view: 'visitors', add_to_cart: 'carts', begin_checkout: 'checkouts', address_entered: 'addresses' };
+      const bucket = allowedEvents[event];
+      if (bucket) {
+        const dayKey = getTodayKeyTr();
+        if (!dailySeenSessions.has(dayKey)) {
+          dailySeenSessions.set(dayKey, { visitors: new Set(), carts: new Set(), checkouts: new Set(), addresses: new Set() });
+        }
+        const seen = dailySeenSessions.get(dayKey)[bucket];
+        if (!seen.has(sid)) {
+          seen.add(sid);
+          const data = loadStoreData();
+          if (!data.analytics.daily[dayKey]) {
+            data.analytics.daily[dayKey] = { visitors: 0, carts: 0, checkouts: 0, addresses: 0 };
+          }
+          data.analytics.daily[dayKey][bucket] = (Number(data.analytics.daily[dayKey][bucket]) || 0) + 1;
+          saveStoreData(data);
+        }
+      }
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
     // PROTECTED ADMIN ROUTES GUARD
     if (pathname.startsWith('/api/admin/')) {
       const sess = getAuthenticatedSession(req);
@@ -1027,7 +1084,22 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/api/admin/config' && req.method === 'GET') {
-        sendJson(res, 200, loadStoreData());
+        const d = loadStoreData();
+        d.liveAnalytics = getLiveVisitorSnapshot();
+        sendJson(res, 200, d);
+        return;
+      }
+
+      if (pathname === '/api/admin/reset-analytics' && req.method === 'POST') {
+        const current = loadStoreData();
+        // Only reset orders & analytics; NEVER touch siteSettings, campaigns, heroBanners, upsells, reviews, faqs
+        current.orders = [];
+        current.analytics = { daily: {}, resetAt: new Date().toISOString() };
+        liveVisitors.clear();
+        dailySeenSessions.clear();
+        saveStoreData(current);
+        current.liveAnalytics = getLiveVisitorSnapshot();
+        sendJson(res, 200, { ok: true, data: current });
         return;
       }
 
@@ -1041,7 +1113,8 @@ const server = http.createServer(async (req, res) => {
           upsells: Array.isArray(body.upsells) ? body.upsells : current.upsells,
           reviews: Array.isArray(body.reviews) ? body.reviews : current.reviews,
           faqs: Array.isArray(body.faqs) ? body.faqs : current.faqs,
-          orders: Array.isArray(body.orders) ? body.orders : current.orders
+          orders: Array.isArray(body.orders) ? body.orders : current.orders,
+          analytics: (body.analytics && typeof body.analytics === 'object') ? body.analytics : (current.analytics || { daily: {}, resetAt: null })
         };
         saveStoreData(updated);
         sendJson(res, 200, { ok: true, data: updated });
