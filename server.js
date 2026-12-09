@@ -892,6 +892,7 @@ const server = http.createServer(async (req, res) => {
         address: String(body.address || '').trim(),
         campaignId: body.campaignId || '',
         campaignTitle: body.campaignTitle || '',
+        trafficSource: String(body.trafficSource || 'direct').trim().toLowerCase(),
         paymentMethod: body.paymentMethod || 'cod_cash',
         items: Array.isArray(body.items) ? body.items : [],
         upsells: Array.isArray(body.upsells) ? body.upsells : [],
@@ -1042,9 +1043,17 @@ const server = http.createServer(async (req, res) => {
           seen.add(sid);
           const data = loadStoreData();
           if (!data.analytics.daily[dayKey]) {
-            data.analytics.daily[dayKey] = { visitors: 0, carts: 0, checkouts: 0, addresses: 0 };
+            data.analytics.daily[dayKey] = { visitors: 0, carts: 0, checkouts: 0, addresses: 0, sources: {} };
           }
           data.analytics.daily[dayKey][bucket] = (Number(data.analytics.daily[dayKey][bucket]) || 0) + 1;
+          if (bucket === 'visitors') {
+            const rawSrc = String(body.source || 'direct').toLowerCase().trim();
+            const safeSrc = ['instagram', 'facebook', 'tiktok', 'google', 'direct'].includes(rawSrc) ? rawSrc : 'direct';
+            if (!data.analytics.daily[dayKey].sources || typeof data.analytics.daily[dayKey].sources !== 'object') {
+              data.analytics.daily[dayKey].sources = {};
+            }
+            data.analytics.daily[dayKey].sources[safeSrc] = (Number(data.analytics.daily[dayKey].sources[safeSrc]) || 0) + 1;
+          }
           saveStoreData(data);
         }
       }

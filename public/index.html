@@ -1558,8 +1558,8 @@
                 `).join('')}
               </div>
 
-              <div class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-1 rounded-xl bg-ink/85 backdrop-blur text-white text-[10px] sm:text-[11px] font-mono font-semibold">
-                Kutuyla: <strong class="text-emerald-300">${prodUnitCost}</strong>
+              <div class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] sm:text-xs font-mono font-extrabold shadow-md ring-1 ring-white/30">
+                Kutuyla: ${prodUnitCost}
               </div>
             </div>
 
@@ -1567,9 +1567,15 @@
               <div>
                 <div class="flex items-center justify-between gap-1 text-[11px] text-neutral-500 font-medium">
                   <span>Renk: <strong class="text-ink">${esc(prod.color)}</strong></span>
-                  <span class="line-through font-mono">${formatTL(prodRegular)}</span>
                 </div>
                 <h3 onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="text-xs sm:text-sm font-bold text-ink mt-1 line-clamp-2 leading-snug ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer hover:text-bronze-600'} transition">${esc(prod.title)}</h3>
+                <div class="mt-2 flex items-baseline justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80">
+                  <div class="flex items-baseline gap-1.5">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wide text-emerald-800">Kutuyla</span>
+                    <span class="text-base sm:text-lg font-black text-emerald-700 font-mono leading-none">${prodUnitCost}</span>
+                  </div>
+                  <span class="text-xs sm:text-sm font-bold text-neutral-600 line-through decoration-red-500 decoration-2 font-mono leading-none">${formatTL(prodRegular)}</span>
+                </div>
               </div>
 
               <div class="space-y-2.5 pt-1">
@@ -1604,7 +1610,7 @@
                       <button type="button" onclick="removeOneProductFromBox('${esc(prod.id)}')" class="py-2.5 sm:py-3 px-3 rounded-xl font-extrabold text-xs bg-alabaster hover:bg-red-50 text-neutral-600 hover:text-red-600 border border-line transition cursor-pointer shrink-0">✕</button>
                     </div>
                   ` : `
-                    <button type="button" onclick="addProductToBox('${esc(prod.id)}')" class="w-full py-2.5 sm:py-3 px-3 rounded-xl font-extrabold text-xs sm:text-[13px] bg-ink hover:bg-neutral-800 text-white transition cursor-pointer">+ Kutuya Ekle</button>
+                    <button type="button" onclick="addProductToBox('${esc(prod.id)}')" class="w-full py-2.5 sm:py-3 px-3 rounded-xl font-extrabold text-xs sm:text-[13px] bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition cursor-pointer">+ Kutuya Ekle</button>
                   `
                 )}
               </div>
@@ -2181,7 +2187,8 @@
             onlineDiscount: pricing.onlineDiscount,
             grandTotal: pricing.grandTotal,
             eventId: purchaseEventId,
-            eventSourceUrl: window.location.href
+            eventSourceUrl: window.location.href,
+            trafficSource: (sessionStorage.getItem('gf_source') || 'direct')
           })
         });
         const payload = await res.json();
@@ -2309,8 +2316,36 @@
           sessionStorage.setItem('gf_sid', sid);
         }
         var device = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768 ? 'mobile' : 'desktop';
+        function detectTrafficSource() {
+          try {
+            var sp = new URLSearchParams(window.location.search || '');
+            var utm = (sp.get('utm_source') || '').toLowerCase();
+            var ref = (document.referrer || '').toLowerCase();
+            var detected = '';
+            if (utm.includes('insta') || utm === 'ig' || sp.get('igshid') || sp.get('igsh') || ref.includes('instagram.com') || ref.includes('l.instagram.com')) {
+              detected = 'instagram';
+            } else if (utm.includes('facebook') || utm === 'fb' || utm.includes('meta') || sp.get('fbclid') || ref.includes('facebook.com') || ref.includes('fb.com') || ref.includes('m.facebook.com')) {
+              detected = 'facebook';
+            } else if (utm.includes('tiktok') || utm === 'tt' || sp.get('ttclid') || ref.includes('tiktok.com')) {
+              detected = 'tiktok';
+            } else if (utm.includes('google') || sp.get('gclid') || ref.includes('google.')) {
+              detected = 'google';
+            }
+            if (detected) {
+              sessionStorage.setItem('gf_source', detected);
+              return detected;
+            }
+            var saved = sessionStorage.getItem('gf_source');
+            if (saved) return saved;
+            sessionStorage.setItem('gf_source', 'direct');
+            return 'direct';
+          } catch (e) {
+            return 'direct';
+          }
+        }
+        var trafficSource = detectTrafficSource();
         function sendAnalytics(evName) {
-          var payload = JSON.stringify({ event: evName, sid: sid, device: device });
+          var payload = JSON.stringify({ event: evName, sid: sid, device: device, source: trafficSource });
           if (navigator.sendBeacon) {
             try {
               navigator.sendBeacon('/api/store/analytics', new Blob([payload], { type: 'application/json' }));
