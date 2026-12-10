@@ -800,8 +800,14 @@
       });
 
       const rules = STORE.siteSettings.paymentRules || {};
+      const shipCfg = STORE.siteSettings.shippingSettings || {};
       const isOnline = selectedPaymentMethod === 'online_card';
-      const shippingFee = isOnline && rules.onlineCardFreeShipping !== false ? 0 : (Number(camp.codFee) || 0);
+      const hasAdminStdFee = shipCfg.standardShippingFee !== undefined && shipCfg.standardShippingFee !== null && shipCfg.standardShippingFee !== '';
+      const baseShippingFee = hasAdminStdFee ? (Number(shipCfg.standardShippingFee) || 0) : (Number(camp.codFee) || 0);
+      const freeThreshold = Number(shipCfg.freeShippingThreshold) || 0;
+      const orderMerchTotal = bundleSubtotal + upsellTotal;
+      const isFreeByThreshold = freeThreshold > 0 && orderMerchTotal >= freeThreshold;
+      const shippingFee = (isOnline && rules.onlineCardFreeShipping !== false) || isFreeByThreshold ? 0 : baseShippingFee;
       const discPct = isOnline ? (Number(rules.onlineCardDiscountPct) || 0) : 0;
       const onlineDiscount = Math.round((bundleSubtotal * discPct) / 100);
 
