@@ -458,7 +458,7 @@
     let activeMarketingSection = 'searchEngines';
     let activeStoreCat = 'general';
     let activeContractKey = 'mesafeli';
-    let currentPeriod = 'Bu Ay';
+    let currentPeriod = 'Bugün';
     let liveVisitorCount = 0;
     let selectedAdminCampIdx = 0;
     let selectedOrderFilter = 'all';
@@ -823,7 +823,6 @@
                 </svg>
                 <svg class="w-3 h-3 text-slate-500 absolute right-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
               </div>
-              <button type="button" onclick="resetDashboardData()" class="px-3 py-1.5 rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition cursor-pointer" title="Sadece test siparişlerini ve analitiği sıfırlar; mağaza ayarları ve ürünler korunur">🗑️ Verileri Sıfırla</button>
               <button type="button" onclick="loadAdminData()" class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">↻ Canlı Yenile</button>
             </div>
 
@@ -3459,7 +3458,7 @@
 
     async function checkAuthAndBoot() {
       try {
-        const res = await fetch('/api/admin/auth/status');
+        const res = await fetch('/api/admin/auth/status', { cache: 'no-store', credentials: 'same-origin' });
         const st = await res.json();
         authNeedsSetup = Boolean(st.needsSetup);
         if (st.authenticated) {

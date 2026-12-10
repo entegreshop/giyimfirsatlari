@@ -453,21 +453,124 @@
     </div>
   </section>
 
-  <!-- 8. DYNAMIC REVIEWS & FAQ -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 space-y-12">
-    <div>
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div>
-          <span class="text-xs font-extrabold uppercase tracking-wider text-bronze-600">GERÇEK KUTU DENEYİMLERİ</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1">Kendi Kutusunu Oluşturan Müşterilerimiz Ne Dedi?</h2>
+  <!-- 8. TRENDYOL-STYLE PRODUCT REVIEWS & FAQ -->
+  <section id="product-reviews" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 space-y-12">
+    <div class="space-y-4">
+      <!-- Header -->
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Ürün Değerlendirmeleri</h2>
+        <button type="button" onclick="openWriteReviewModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition cursor-pointer shadow-2xs">
+          <span>✎</span>
+          <span>Değerlendirme Yap</span>
+        </button>
+      </div>
+
+      <!-- Warm Amber Summary Bar -->
+      <div class="rounded-xl bg-[#fff8ee] border border-[#f8e4c4] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-slate-700">
+          <span class="text-amber-400 text-sm tracking-tight leading-none">★★★★★</span>
+          <span id="reviewsAvgScore" class="font-extrabold text-sm text-slate-900">5.0</span>
+          <span class="text-slate-400">⌄</span>
+          <span class="text-slate-300">•</span>
+          <span id="reviewsCountText" class="font-medium text-slate-600">0 Değerlendirme</span>
+          <span class="text-slate-300">•</span>
+          <span id="reviewsCommentCountText" class="font-medium text-slate-600">0 Yorum</span>
+          <span id="reviewsPhotoBadge" class="inline-flex items-center gap-1 text-slate-500">📷</span>
         </div>
-        <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-line">
-          <span class="text-amber-400 text-base">★★★★★</span>
-          <span class="font-extrabold text-sm text-ink">4.9 / 5.0</span>
-          <span class="text-xs text-neutral-500">(Doğrulanmış Kutu Siparişleri)</span>
+        <div class="flex items-center gap-2 text-slate-800 font-semibold">
+          <span class="w-4 h-4 rounded-full bg-[#f97316] text-white inline-flex items-center justify-center text-[10px] font-bold shrink-0">✓</span>
+          <span>Kullanıcıların çoğu kendi bedeninizi almanızı öneriyor.</span>
         </div>
       </div>
-      <div id="reviewsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+
+      <!-- Horizontal 4-Card Carousel -->
+      <div class="relative group/rev">
+        <div id="reviewsGrid" class="flex gap-3.5 overflow-x-auto no-scrollbar scroll-smooth pb-1"></div>
+        <button type="button" onclick="scrollReviewsCarousel(-1)" aria-label="Önceki yorumlar" class="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer opacity-0 group-hover/rev:opacity-100 transition">‹</button>
+        <button type="button" onclick="scrollReviewsCarousel(1)" aria-label="Sonraki yorumlar" class="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer">›</button>
+      </div>
+
+      <!-- Show All Reviews Pill CTA -->
+      <div class="flex justify-center pt-1">
+        <button type="button" onclick="openAllReviewsModal()" id="showAllReviewsBtn" class="px-6 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-xs font-bold text-slate-800 tracking-wide uppercase transition cursor-pointer">
+          TÜM YORUMLARI GÖSTER (0) ›
+        </button>
+      </div>
+    </div>
+
+    <!-- ALL REVIEWS MODAL (Trendyol Style) -->
+    <div id="allReviewsModal" class="hidden fixed inset-0 z-[90] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeAllReviewsModal()">
+      <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 id="allReviewsModalTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">Tüm Ürün Değerlendirmeleri (0)</h3>
+            <p id="allReviewsModalSub" class="text-xs text-slate-500 truncate mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openWriteReviewModal()" class="px-3.5 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition cursor-pointer">+ Yorum Yaz</button>
+            <button type="button" onclick="closeAllReviewsModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center text-base font-bold cursor-pointer">✕</button>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-b border-slate-100 flex items-center gap-2 bg-white">
+          <button type="button" id="revFilterAllBtn" onclick="setReviewsModalFilter('all')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white cursor-pointer">Tümü (0)</button>
+          <button type="button" id="revFilterPhotoBtn" onclick="setReviewsModalFilter('photo')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">📷 Fotoğraflı (0)</button>
+        </div>
+        <div id="allReviewsModalList" class="p-5 overflow-y-auto space-y-3.5 flex-1 bg-slate-50/40"></div>
+      </div>
+    </div>
+
+    <!-- WRITE REVIEW MODAL -->
+    <div id="writeReviewModal" class="hidden fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeWriteReviewModal()">
+      <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">Değerlendirme Yaz</h3>
+          <button type="button" onclick="closeWriteReviewModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center font-bold cursor-pointer">✕</button>
+        </div>
+        <form onsubmit="submitNewReview(event)" class="p-5 space-y-3.5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">Puanınız</label>
+            <div id="writeReviewStars" class="flex items-center gap-1 text-2xl">
+              <button type="button" onclick="setWriteReviewRating(1)" class="text-amber-400 cursor-pointer">★</button>
+              <button type="button" onclick="setWriteReviewRating(2)" class="text-amber-400 cursor-pointer">★</button>
+              <button type="button" onclick="setWriteReviewRating(3)" class="text-amber-400 cursor-pointer">★</button>
+              <button type="button" onclick="setWriteReviewRating(4)" class="text-amber-400 cursor-pointer">★</button>
+              <button type="button" onclick="setWriteReviewRating(5)" class="text-amber-400 cursor-pointer">★</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Adınız Soyadınız</label>
+              <input id="revInpName" type="text" required placeholder="Örn: Selen Ç." class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Kalıp Değerlendirmesi</label>
+              <select id="revInpFit" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-slate-900">
+                <option value="Tam Kalıp">Tam Kalıp</option>
+                <option value="1 Beden Büyük Alın">1 Beden Büyük Alın</option>
+                <option value="1 Beden Küçük Alın">1 Beden Küçük Alın</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Aldığınız Beden / Renk</label>
+              <input id="revInpVariant" type="text" placeholder="Örn: M · Siyah" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Fotoğraf Ekle (İsteğe Bağlı)</label>
+              <input id="revInpPhoto" type="file" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-bold file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Yorumunuz</label>
+            <textarea id="revInpComment" rows="3" required placeholder="Ürün kalitesi, kalıbı ve kargo deneyiminizi paylaşın..." class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-slate-900"></textarea>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="closeWriteReviewModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-bold cursor-pointer">Vazgeç</button>
+            <button id="revSubmitBtn" type="submit" class="px-5 py-2 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white font-bold cursor-pointer">Değerlendirmeyi Gönder</button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div class="bg-white rounded-3xl border border-line p-6 sm:p-8">
@@ -954,20 +1057,8 @@
         `).join('');
       }
 
-      // Reviews
-      document.getElementById('reviewsGrid').innerHTML = (STORE.reviews || []).map(r => `
-        <div class="bg-white p-6 rounded-3xl border border-line shadow-card space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-amber-400 text-sm">★★★★★</span>
-            <span class="text-[11px] font-semibold text-emeraldLux-600 bg-emeraldLux-50 px-2.5 py-0.5 rounded-full">✓ Şeffaf Kargo Teslim Edildi</span>
-          </div>
-          <p class="text-sm text-neutral-700 leading-relaxed">"${esc(r.comment)}"</p>
-          <div class="p-2.5 rounded-xl bg-alabaster border border-line text-[11px] text-neutral-600 font-medium">
-            📦 <strong>Seçtiği Kutu:</strong> ${esc(r.boxSummary)}
-          </div>
-          <div class="text-xs font-bold text-ink pt-1">${esc(r.name)} — ${esc(r.city)}</div>
-        </div>
-      `).join('');
+      // Trendyol-Style Product Reviews
+      renderTrendyolReviews();
 
       // FAQs
       document.getElementById('faqsList').innerHTML = (STORE.faqs || []).map((f, i) => `
@@ -2481,6 +2572,255 @@
 
     initCities();
     loadDynamicStorefront();
+
+    // =========================================================================
+    // TRENDYOL-STYLE PRODUCT REVIEWS & MODALS
+    // =========================================================================
+    let reviewsModalFilter = 'all';
+    let writeReviewRatingVal = 5;
+    const votedHelpfulIds = new Set();
+
+    function getNormalizedReviews() {
+      const list = Array.isArray(STORE && STORE.reviews) ? STORE.reviews : [];
+      const fallbackDates = ['09 Aralık 2026', '05 Aralık 2026', '02 Aralık 2026', '27 Kasım 2026', '21 Kasım 2026', '16 Kasım 2026'];
+      return list.map((r, idx) => ({
+        id: r.id || ('rev_seed_' + idx),
+        name: r.name || 'Doğrulanmış Müşteri',
+        city: r.city || '',
+        rating: Math.min(5, Math.max(1, Number(r.rating) || 5)),
+        fit: r.fit || 'Tam Kalıp',
+        variant: r.variant || r.boxSummary || r.pack || '',
+        comment: r.comment || '',
+        photoUrl: r.photoUrl || r.photo || '',
+        date: r.date || fallbackDates[idx % fallbackDates.length],
+        helpfulCount: Number(r.helpfulCount) || (5 + ((idx * 4) % 11)),
+        verified: r.verified !== false
+      }));
+    }
+
+    function renderStarsText(rating) {
+      const n = Math.min(5, Math.max(1, Math.round(Number(rating) || 5)));
+      return '★'.repeat(n) + '<span class="text-slate-200">' + '★'.repeat(5 - n) + '</span>';
+    }
+
+    function renderTrendyolReviews() {
+      const reviews = getNormalizedReviews();
+      const sellerName = (STORE && STORE.siteSettings && STORE.siteSettings.brandName) || 'Giyim Fırsatları';
+      const total = reviews.length;
+      const photoList = reviews.filter(r => r.photoUrl);
+      const avg = total > 0 ? (reviews.reduce((acc, r) => acc + r.rating, 0) / total).toFixed(1) : '5.0';
+
+      const avgEl = document.getElementById('reviewsAvgScore');
+      const cntEl = document.getElementById('reviewsCountText');
+      const cmtEl = document.getElementById('reviewsCommentCountText');
+      const showBtn = document.getElementById('showAllReviewsBtn');
+      if (avgEl) avgEl.textContent = avg;
+      if (cntEl) cntEl.textContent = `${total} Değerlendirme`;
+      if (cmtEl) cmtEl.textContent = `${total} Yorum`;
+      if (showBtn) showBtn.textContent = `TÜM YORUMLARI GÖSTER (${total}) ›`;
+
+      const grid = document.getElementById('reviewsGrid');
+      if (grid) {
+        if (total === 0) {
+          grid.innerHTML = `<div class="w-full bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">Henüz değerlendirme bulunmuyor. İlk değerlendirmeyi siz yapın!</div>`;
+        } else {
+          grid.innerHTML = reviews.map(r => `
+            <div class="w-[275px] sm:w-[295px] lg:w-[calc(25%-11px)] shrink-0 bg-white rounded-xl border border-slate-200 hover:border-slate-300 p-4 flex flex-col justify-between transition shadow-2xs">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-amber-400 text-xs tracking-tight leading-none">${renderStarsText(r.rating)}</div>
+                    <div class="text-[11px] text-slate-400 mt-1.5 truncate">${esc(r.name)} · ${esc(r.date)}</div>
+                  </div>
+                  ${r.photoUrl
+                    ? `<img src="${esc(r.photoUrl)}" alt="Müşteri fotoğrafı" onclick="window.open('${esc(r.photoUrl)}','_blank')" class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0 cursor-pointer hover:opacity-90" />`
+                    : ''}
+                </div>
+                <div class="text-[11.5px] font-bold text-slate-900 mt-2.5">Kalıp: ${esc(r.fit)}</div>
+                <p class="text-xs text-slate-600 leading-relaxed line-clamp-3 mt-1">${esc(r.comment)}</p>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-slate-100 text-[11px]">
+                <div class="truncate"><span class="text-[#0ea5e9] font-semibold">${esc(sellerName)}</span> <span class="text-slate-500">satıcısından alındı</span></div>
+                <button type="button" onclick="voteReviewHelpful('${esc(r.id)}', this)" class="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 font-semibold shrink-0 cursor-pointer">
+                  <span>👍</span><span class="rev-help-cnt">${r.helpfulCount}</span>
+                </button>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      const modal = document.getElementById('allReviewsModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        renderAllReviewsModalList();
+      }
+    }
+
+    function scrollReviewsCarousel(dir) {
+      const grid = document.getElementById('reviewsGrid');
+      if (!grid) return;
+      grid.scrollBy({ left: dir * 320, behavior: 'smooth' });
+    }
+
+    function openAllReviewsModal() {
+      const modal = document.getElementById('allReviewsModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderAllReviewsModalList();
+    }
+
+    function closeAllReviewsModal() {
+      const modal = document.getElementById('allReviewsModal');
+      if (modal) modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function setReviewsModalFilter(mode) {
+      reviewsModalFilter = mode;
+      renderAllReviewsModalList();
+    }
+
+    function renderAllReviewsModalList() {
+      const reviews = getNormalizedReviews();
+      const photoList = reviews.filter(r => r.photoUrl);
+      const filtered = reviewsModalFilter === 'photo' ? photoList : reviews;
+      const camp = getActiveCampaign();
+
+      const titleEl = document.getElementById('allReviewsModalTitle');
+      const subEl = document.getElementById('allReviewsModalSub');
+      const allBtn = document.getElementById('revFilterAllBtn');
+      const phoBtn = document.getElementById('revFilterPhotoBtn');
+      const listEl = document.getElementById('allReviewsModalList');
+
+      if (titleEl) titleEl.textContent = `Tüm Ürün Değerlendirmeleri (${reviews.length})`;
+      if (subEl) subEl.textContent = camp ? (camp.packName || camp.tabTitle || '') : '';
+      if (allBtn) {
+        allBtn.textContent = `Tümü (${reviews.length})`;
+        allBtn.className = reviewsModalFilter === 'all'
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+      }
+      if (phoBtn) {
+        phoBtn.textContent = `📷 Fotoğraflı (${photoList.length})`;
+        phoBtn.className = reviewsModalFilter === 'photo'
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+      }
+      if (!listEl) return;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">Bu filtrede henüz değerlendirme bulunmuyor.</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(r => `
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-amber-400 tracking-tight">${renderStarsText(r.rating)}</span>
+              <span class="font-bold text-slate-900">${esc(r.name)}</span>
+              <span class="text-slate-400 text-[11px]">${esc(r.date)}</span>
+            </div>
+            ${r.verified ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold shrink-0">✓ Onaylı Alıcı</span>` : ''}
+          </div>
+          <div class="text-xs font-bold text-slate-800">Kalıp: ${esc(r.fit)}${r.variant ? ` · ${esc(r.variant)}` : ''}</div>
+          <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">${esc(r.comment)}</p>
+          ${r.photoUrl ? `<div class="pt-1"><img src="${esc(r.photoUrl)}" alt="Müşteri görseli" onclick="window.open('${esc(r.photoUrl)}','_blank')" class="w-20 h-20 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-90" /></div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function openWriteReviewModal() {
+      const modal = document.getElementById('writeReviewModal');
+      if (!modal) return;
+      setWriteReviewRating(5);
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeWriteReviewModal() {
+      const modal = document.getElementById('writeReviewModal');
+      if (modal) modal.classList.add('hidden');
+      const allM = document.getElementById('allReviewsModal');
+      if (!allM || allM.classList.contains('hidden')) document.body.style.overflow = '';
+    }
+
+    function setWriteReviewRating(val) {
+      writeReviewRatingVal = val;
+      const box = document.getElementById('writeReviewStars');
+      if (!box) return;
+      Array.from(box.children).forEach((btn, idx) => {
+        btn.className = (idx < val ? 'text-amber-400' : 'text-slate-300') + ' cursor-pointer transition';
+      });
+    }
+
+    async function voteReviewHelpful(revId, btnEl) {
+      if (votedHelpfulIds.has(revId)) return;
+      votedHelpfulIds.add(revId);
+      const cntSpan = btnEl ? btnEl.querySelector('.rev-help-cnt') : null;
+      if (cntSpan) cntSpan.textContent = String((Number(cntSpan.textContent) || 0) + 1);
+      try {
+        await fetch('/api/store/reviews/helpful', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: revId })
+        });
+      } catch (e) {}
+    }
+
+    async function submitNewReview(e) {
+      e.preventDefault();
+      const btn = document.getElementById('revSubmitBtn');
+      const name = (document.getElementById('revInpName')?.value || '').trim();
+      const fit = document.getElementById('revInpFit')?.value || 'Tam Kalıp';
+      const variant = (document.getElementById('revInpVariant')?.value || '').trim();
+      const comment = (document.getElementById('revInpComment')?.value || '').trim();
+      const fileInp = document.getElementById('revInpPhoto');
+      if (!comment) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Gönderiliyor...'; }
+      try {
+        let photoDataUrl = '';
+        if (fileInp && fileInp.files && fileInp.files[0]) {
+          photoDataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(fileInp.files[0]);
+          });
+        }
+        const camp = getActiveCampaign();
+        const res = await fetch('/api/store/reviews', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name || 'Müşteri',
+            rating: writeReviewRatingVal,
+            fit,
+            variant,
+            pack: camp ? (camp.packName || camp.tabTitle || '') : '',
+            comment,
+            photoDataUrl
+          })
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) {
+          showToast(out.error || 'Yorum gönderilemedi', '⚠️');
+        } else {
+          if (Array.isArray(out.reviews)) STORE.reviews = out.reviews;
+          else if (out.review) { STORE.reviews = [out.review, ...(STORE.reviews || [])]; }
+          document.getElementById('revInpName').value = '';
+          document.getElementById('revInpVariant').value = '';
+          document.getElementById('revInpComment').value = '';
+          if (fileInp) fileInp.value = '';
+          closeWriteReviewModal();
+          renderTrendyolReviews();
+          showToast('Değerlendirmeniz yayınlandı, teşekkürler!', '✓');
+        }
+      } catch (err) {
+        showToast('Bağlantı hatası, tekrar deneyiniz.', '⚠️');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Değerlendirmeyi Gönder'; }
+      }
+    }
 
     // Real-Time Storefront Analytics & Funnel Tracker
     (function () {

@@ -66,7 +66,40 @@ function getLiveVisitorSnapshot() {
   const mobilePct = total > 0 ? (100 - desktopPct) : 0;
   return { total, desktop, mobile, desktopPct, mobilePct };
 }
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const SESSIONS_FILE = path.join(DATA_DIR, 'admin-sessions.json');
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+function loadPersistedSessions() {
+  try {
+    if (!fs.existsSync(SESSIONS_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8'));
+    const now = Date.now();
+    if (raw && typeof raw === 'object') {
+      for (const [sid, rec] of Object.entries(raw)) {
+        if (rec && rec.username && Number(rec.expiresAt) > now) {
+          activeSessions.set(sid, { username: String(rec.username), expiresAt: Number(rec.expiresAt) });
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Session load error:', err.message);
+  }
+}
+
+function savePersistedSessions() {
+  try {
+    const now = Date.now();
+    const obj = {};
+    for (const [sid, rec] of activeSessions.entries()) {
+      if (rec && Number(rec.expiresAt) > now) obj[sid] = rec;
+      else activeSessions.delete(sid);
+    }
+    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(obj, null, 2), { encoding: 'utf8', mode: 0o600 });
+  } catch (err) {
+    console.error('Session save error:', err.message);
+  }
+}
+loadPersistedSessions();
 
 function hashPassword(password, saltHex) {
   const salt = saltHex || crypto.randomBytes(16).toString('hex');
@@ -130,13 +163,17 @@ function getAuthenticatedSession(req) {
 function createAdminSession(res, username) {
   const sid = crypto.randomBytes(32).toString('hex');
   activeSessions.set(sid, { username, expiresAt: Date.now() + SESSION_TTL_MS });
+  savePersistedSessions();
   const maxAge = Math.floor(SESSION_TTL_MS / 1000);
   res.setHeader('Set-Cookie', `gf_admin_sid=${sid}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax`);
 }
 
 function clearAdminSession(req, res) {
   const cookies = parseCookies(req);
-  if (cookies.gf_admin_sid) activeSessions.delete(cookies.gf_admin_sid);
+  if (cookies.gf_admin_sid) {
+    activeSessions.delete(cookies.gf_admin_sid);
+    savePersistedSessions();
+  }
   res.setHeader('Set-Cookie', 'gf_admin_sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax');
 }
 
@@ -907,6 +944,67 @@ const server = http.createServer(async (req, res) => {
         reviews: data.reviews || [],
         faqs: data.faqs || []
       });
+      return;
+    }
+
+    // PUBLIC CUSTOMER REVIEW SUBMISSION & HELPFUL VOTE API
+    if (pathname === '/api/store/reviews' && req.method === 'POST') {
+      const body = await readJsonBody(req, 6 * 1024 * 1024);
+      const comment = String(body.comment || '').trim().slice(0, 1200);
+      if (!comment || comment.length < 3) {
+        sendJson(res, 400, { error: 'Lütfen yorumunuzu yazınız.' });
+        return;
+      }
+      const data = loadStoreData();
+      if (!Array.isArray(data.reviews)) data.reviews = [];
+      let photoUrl = '';
+      if (typeof body.photoDataUrl === 'string' && body.photoDataUrl.startsWith('data:image/')) {
+        const m = body.photoDataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
+        if (m) {
+          const ext = m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase();
+          const buf = Buffer.from(m[2], 'base64');
+          if (buf.length <= 4 * 1024 * 1024) {
+            const fname = `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+            fs.writeFileSync(path.join(UPLOADS_DIR, fname), buf);
+            photoUrl = `/uploads/${fname}`;
+          }
+        }
+      }
+      const nowTr = new Date(Date.now() + 3 * 3600 * 1000);
+      const monthsTr = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+      const dateLabel = `${String(nowTr.getUTCDate()).padStart(2, '0')} ${monthsTr[nowTr.getUTCMonth()]} ${nowTr.getUTCFullYear()}`;
+      const newRev = {
+        id: 'rev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        name: String(body.name || 'Müşteri').trim().slice(0, 60) || 'Müşteri',
+        city: String(body.city || '').trim().slice(0, 40),
+        rating: Math.min(5, Math.max(1, parseInt(body.rating, 10) || 5)),
+        fit: String(body.fit || 'Tam Kalıp').trim().slice(0, 40),
+        variant: String(body.variant || '').trim().slice(0, 40),
+        pack: String(body.pack || '').trim().slice(0, 80),
+        comment,
+        photoUrl,
+        date: dateLabel,
+        helpfulCount: 0,
+        verified: true
+      };
+      data.reviews.unshift(newRev);
+      saveStoreData(data);
+      sendJson(res, 200, { ok: true, review: newRev, reviews: data.reviews });
+      return;
+    }
+
+    if (pathname === '/api/store/reviews/helpful' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const revId = String(body.id || '').trim();
+      const data = loadStoreData();
+      const target = (data.reviews || []).find(r => String(r.id || '') === revId);
+      if (target) {
+        target.helpfulCount = (Number(target.helpfulCount) || 0) + 1;
+        saveStoreData(data);
+        sendJson(res, 200, { ok: true, helpfulCount: target.helpfulCount });
+        return;
+      }
+      sendJson(res, 200, { ok: true, helpfulCount: 1 });
       return;
     }
 
