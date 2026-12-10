@@ -4,16 +4,20 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
+let sharp = null;
+try { sharp = require('sharp'); } catch (e) { sharp = null; }
 const { DEFAULT_STORE_DATA } = require('./default-data');
 
 const PORT = process.env.PORT || 3098;
 const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
+const IMG_CACHE_DIR = path.join(UPLOADS_DIR, '.cache');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_FILE = path.join(DATA_DIR, 'store-data.json');
 const AUTH_FILE = path.join(DATA_DIR, 'admin-auth.json');
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+fs.mkdirSync(IMG_CACHE_DIR, { recursive: true });
 
 // Bootstrap seed data into Persistent Volume (/app/data) on first container start
 (function bootstrapSeedData() {
@@ -1302,10 +1306,38 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // SERVE UPLOADED MEDIA
+    // SERVE UPLOADED MEDIA (with on-the-fly WebP resizing + disk cache for blazing fast page loads)
     if (pathname.startsWith('/uploads/')) {
       const fileName = path.basename(pathname);
-      serveStaticFile(req, res, path.join(UPLOADS_DIR, fileName));
+      const origPath = path.join(UPLOADS_DIR, fileName);
+      const reqW = parseInt(parsedUrl.searchParams.get('w') || '0', 10);
+      const ext = path.extname(fileName).toLowerCase();
+      if (sharp && reqW > 0 && ['.png', '.jpg', '.jpeg', '.webp'].includes(ext) && fs.existsSync(origPath)) {
+        try {
+          const allowedWidths = [180, 320, 420, 640, 960, 1280];
+          const snapW = allowedWidths.find(w => w >= reqW) || 1280;
+          const q = Math.min(90, Math.max(55, parseInt(parsedUrl.searchParams.get('q') || '78', 10) || 78));
+          const cacheFile = path.join(IMG_CACHE_DIR, `${fileName}.w${snapW}.q${q}.webp`);
+          if (!fs.existsSync(cacheFile)) {
+            await sharp(origPath)
+              .rotate()
+              .resize({ width: snapW, withoutEnlargement: true })
+              .webp({ quality: q, effort: 4 })
+              .toFile(cacheFile);
+          }
+          const stat = fs.statSync(cacheFile);
+          res.writeHead(200, {
+            'Content-Type': 'image/webp',
+            'Content-Length': stat.size,
+            'Cache-Control': 'public, max-age=31536000, immutable'
+          });
+          fs.createReadStream(cacheFile).pipe(res);
+          return;
+        } catch (imgErr) {
+          console.error('Image optimize fallback:', imgErr.message);
+        }
+      }
+      serveStaticFile(req, res, origPath);
       return;
     }
 

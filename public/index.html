@@ -1238,6 +1238,15 @@
     // =========================================================================
     // BUNDLE SELECTION & STRICT LIMIT LOGIC
     // =========================================================================
+    function optImg(url, w = 640) {
+      const s = String(url || '').trim();
+      if (!s) return '';
+      if (/^\/uploads\/[^?]+\.(png|jpe?g|webp)$/i.test(s)) {
+        return `${s}?w=${w}&q=78`;
+      }
+      return s;
+    }
+
     function slugifyTr(str) {
       return String(str || '')
         .replace(/Ğ/g, 'g').replace(/ğ/g, 'g')
@@ -1572,9 +1581,11 @@
           <div class="w-[186px] sm:w-[202px] shrink-0 bg-white text-ink rounded-2xl p-1.5 shadow-2xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emerald-400/50' : 'border-white/90'} ${isPassiveCard ? 'opacity-55 grayscale-[35%]' : ''} flex flex-col justify-between transition-all duration-300">
             <div>
               <div class="relative aspect-[3/4] ${getCardPromoBands().length ? 'rounded-t-xl' : 'rounded-xl'} overflow-hidden bg-neutral-100">
-                ${activeMedia.type === 'video'
-                  ? `<video src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || heroFallbackPoster)}" autoplay preload="metadata" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
-                  : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" ${imgPriority} onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'hover:scale-105 cursor-pointer'} transition-transform duration-500" />`
+                ${activeMedia.type === 'video' && heroFallbackPoster
+                  ? `<img src="${esc(optImg(heroFallbackPoster, 420))}" alt="${esc(prod.title)}" ${imgPriority} onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'hover:scale-105 cursor-pointer'} transition-transform duration-500" />`
+                  : (activeMedia.type === 'video'
+                    ? `<video src="${esc(activeMedia.url)}" poster="${esc(optImg(activeMedia.poster || heroFallbackPoster, 420))}" preload="metadata" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
+                    : `<img src="${esc(optImg(activeMedia.url, 420))}" alt="${esc(prod.title)}" ${imgPriority} onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'hover:scale-105 cursor-pointer'} transition-transform duration-500" />`)
                 }
                 <div class="absolute top-2 left-2 w-10 h-10 rounded-full bg-ink/90 text-white flex flex-col items-center justify-center leading-none shadow-md pointer-events-none">
                   <span class="text-[11px] font-extrabold font-mono">%${prodDiscPct}</span>
@@ -1936,12 +1947,13 @@
               <div data-card-track="${esc(prod.id)}" class="flex w-full h-full transition-transform duration-500 ease-out will-change-transform" style="transform: translateX(-${activeIdx * 100}%);">
                 ${mediaList.map((m, mIdx) => {
                   const isActiveSlide = mIdx === activeIdx;
-                  const vidPoster = m.poster || fallbackPoster;
+                  const vidPoster = optImg(m.poster || fallbackPoster, 640);
+                  const imgUrl = optImg(m.url, 640);
                   return `
                   <div class="w-full h-full min-w-full shrink-0 overflow-hidden bg-neutral-100">
                     ${m.type === 'video'
                       ? `<video ${isActiveSlide ? `src="${esc(m.url)}" autoplay` : ''} data-lazy-src="${esc(m.url)}" poster="${esc(vidPoster)}" preload="${isActiveSlide ? 'metadata' : 'none'}" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${mIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
-                      : `<img ${isActiveSlide ? `src="${esc(m.url)}"` : `src="${blankPx}" data-deferred-src="${esc(m.url)}"`} alt="${esc(prod.title)}" ${isActiveSlide && gridIdx < 4 ? 'fetchpriority="high" loading="eager"' : 'loading="lazy"'} decoding="async" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${mIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-transform duration-700" />`
+                      : `<img ${isActiveSlide ? `src="${esc(imgUrl)}"` : `src="${blankPx}" data-deferred-src="${esc(imgUrl)}"`} alt="${esc(prod.title)}" ${isActiveSlide && gridIdx < 4 ? 'fetchpriority="high" loading="eager"' : 'loading="lazy"'} decoding="async" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${mIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-transform duration-700" />`
                     }
                   </div>
                   `;
@@ -2240,8 +2252,8 @@
           ${mediaList.map((m, idx) => `
             <div class="w-full h-full min-w-full shrink-0">
               ${m.type === 'video'
-                ? `<video ${idx === activeQvMediaIdx ? 'id="qvActiveVideoEl" autoplay' : ''} src="${esc(m.url)}" poster="${esc(m.poster || activeQvProduct.img || '')}" ${qvVideoMuted ? 'muted' : ''} loop playsinline controls class="w-full h-full object-cover"></video>`
-                : `<img src="${esc(m.url)}" alt="${esc(activeQvProduct.title)}" class="w-full h-full object-cover" />`
+                ? `<video ${idx === activeQvMediaIdx ? 'id="qvActiveVideoEl" autoplay' : ''} src="${esc(m.url)}" poster="${esc(optImg(m.poster || activeQvProduct.img || '', 960))}" ${qvVideoMuted ? 'muted' : ''} loop playsinline controls class="w-full h-full object-cover"></video>`
+                : `<img src="${esc(optImg(m.url, 960))}" alt="${esc(activeQvProduct.title)}" class="w-full h-full object-cover" />`
               }
             </div>
           `).join('')}
@@ -2267,7 +2279,7 @@
           <button type="button" onclick="selectQvSlide(${idx})" class="relative shrink-0 w-16 h-20 rounded-xl overflow-hidden border-2 transition cursor-pointer ${idx === activeQvMediaIdx ? 'border-ink ring-2 ring-ink/20 scale-[1.03]' : 'border-line opacity-75 hover:opacity-100'}">
             ${m.type === 'video' && !thumbSrc
               ? `<video src="${esc(m.url)}" muted playsinline class="w-full h-full object-cover pointer-events-none"></video>`
-              : `<img src="${esc(thumbSrc)}" alt="" class="w-full h-full object-cover" />`
+              : `<img src="${esc(optImg(thumbSrc, 180))}" alt="" class="w-full h-full object-cover" />`
             }
             <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/75 text-white text-[9px] font-mono font-bold leading-none">${idx + 1}</span>
             ${m.type === 'video' ? `<span class="absolute inset-x-1 bottom-1 py-0.5 rounded bg-emeraldLux-600/95 text-white text-[8px] font-extrabold uppercase text-center leading-none">▶ Video</span>` : ''}

@@ -6,6 +6,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 COPY package.json ./
+RUN npm install --omit=dev
 COPY server.js ./
 COPY default-data.js ./
 COPY public/ ./public/
