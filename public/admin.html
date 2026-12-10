@@ -1785,6 +1785,28 @@
                     </div>
                   </div>
 
+                  <!-- Ürün Kartı Animasyonlu Sosyal Kanıt Mesajları (Manuel) -->
+                  <div class="bg-rose-50/60 rounded-xl p-3.5 border border-rose-200/80 space-y-2 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-extrabold text-rose-900">🔥 Ürün Kartı Animasyonlu Sosyal Kanıt Mesajları (Manuel)</span>
+                      <span class="text-[11px] text-rose-700">Sadece sayı girin (ör. 4115) veya özel metin yazın — boş bırakılan satır kartta gizlenir.</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label class="block font-bold text-slate-700 mb-1">👀 24 Saatte İnceleyen Kişi</label>
+                        <input type="text" value="${esc(p.socialViews ?? '')}" placeholder="Örn: 4115" oninput="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].socialViews=this.value; markDirty();" class="w-full px-3 py-1.5 rounded-lg border border-rose-200 bg-white font-mono font-bold text-slate-800" />
+                      </div>
+                      <div>
+                        <label class="block font-bold text-slate-700 mb-1">❤️ Sepetine Ekleyen Kişi</label>
+                        <input type="text" value="${esc(p.socialCart ?? '')}" placeholder="Örn: 1352" oninput="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].socialCart=this.value; markDirty();" class="w-full px-3 py-1.5 rounded-lg border border-rose-200 bg-white font-mono font-bold text-slate-800" />
+                      </div>
+                      <div>
+                        <label class="block font-bold text-slate-700 mb-1">🔥 Satın Alan Kişi</label>
+                        <input type="text" value="${esc(p.socialSold ?? '')}" placeholder="Örn: 418" oninput="STATE.campaigns[${selectedAdminCampIdx}].products[${pIdx}].socialSold=this.value; markDirty();" class="w-full px-3 py-1.5 rounded-lg border border-rose-200 bg-white font-mono font-bold text-slate-800" />
+                      </div>
+                    </div>
+                  </div>
+
                   <!-- Ürün Bazlı Beden Yönetimi -->
                   <div class="bg-slate-50/80 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2">

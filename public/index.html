@@ -652,12 +652,12 @@
   </aside>
 
   <!-- MULTI-MEDIA PRODUCT DETAIL MODAL -->
-  <div id="quickViewModal" onclick="if(event.target===this) closeQuickView()" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-xs overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12 relative my-auto max-h-[94vh] md:max-h-[90vh]">
-      <button onclick="closeQuickView()" class="absolute top-3.5 right-3.5 z-30 w-9 h-9 rounded-full bg-white/95 hover:bg-ink hover:text-white shadow-md flex items-center justify-center font-bold text-ink transition cursor-pointer">✕</button>
+  <div id="quickViewModal" onclick="if(event.target===this) closeQuickView()" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/65 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full shadow-2xl flex flex-col md:grid md:grid-cols-12 relative my-auto max-h-[92dvh] md:max-h-[90vh] overflow-y-auto md:overflow-hidden">
+      <button onclick="closeQuickView()" class="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-white/95 hover:bg-ink hover:text-white shadow-md flex items-center justify-center font-bold text-ink transition cursor-pointer">✕</button>
 
-      <div class="md:col-span-6 bg-alabaster p-3.5 sm:p-5 flex flex-col gap-3 border-b md:border-b-0 md:border-r border-line overflow-y-auto">
-        <div class="relative aspect-[3/4] w-full rounded-2xl bg-neutral-900 overflow-hidden shadow-sm">
+      <div class="md:col-span-6 bg-alabaster p-3 sm:p-5 flex flex-col gap-2.5 border-b md:border-b-0 md:border-r border-line md:overflow-y-auto shrink-0">
+        <div id="qvSwipeZone" ontouchstart="handleQvTouchStart(event)" ontouchend="handleQvTouchEnd(event)" class="relative aspect-[4/4] sm:aspect-[3/4] max-h-[42vh] sm:max-h-[50vh] md:max-h-none w-full rounded-2xl bg-neutral-900 overflow-hidden shadow-sm touch-pan-y select-none">
           <div id="qvStageContainer" class="w-full h-full"></div>
           <div class="absolute top-3 left-3 z-20 flex items-center gap-1.5 pointer-events-none">
             <span id="qvSlideCounter" class="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur text-white text-[11px] font-mono font-bold"></span>
@@ -673,31 +673,31 @@
         </div>
       </div>
 
-      <div class="md:col-span-6 p-5 sm:p-6 flex flex-col justify-between space-y-4 overflow-y-auto">
-        <div class="space-y-3">
+      <div class="md:col-span-6 p-4 sm:p-6 flex flex-col justify-between space-y-4 md:overflow-y-auto">
+        <div class="space-y-2.5 sm:space-y-3">
           <div class="flex flex-wrap items-center gap-2 pr-8">
             <span id="qvBadge" class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-bronze-100 text-bronze-700">KAMPANYA ÜRÜNÜ</span>
             <span id="qvVideoSlotInfo" class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-emeraldLux-50 text-emeraldLux-700 border border-emeraldLux-100"></span>
           </div>
-          <h3 id="qvTitle" class="text-lg sm:text-xl font-extrabold text-ink leading-snug"></h3>
+          <h3 id="qvTitle" class="text-base sm:text-xl font-extrabold text-ink leading-snug"></h3>
           <div class="flex items-baseline gap-2.5">
-            <span id="qvUnitCampaignPrice" class="text-lg font-extrabold font-mono text-emeraldLux-600"></span>
+            <span id="qvUnitCampaignPrice" class="text-base sm:text-lg font-extrabold font-mono text-emeraldLux-600"></span>
             <span id="qvOldSinglePrice" class="text-xs text-neutral-400 line-through font-mono"></span>
           </div>
           <p id="qvDesc" class="text-xs text-neutral-600 leading-relaxed"></p>
-          <ul class="text-xs text-neutral-600 space-y-1.5 pt-2 border-t border-line">
+          <ul class="text-xs text-neutral-600 space-y-1 pt-2 border-t border-line">
             <li>• <strong>Kumaş & Doku:</strong> 1. Sınıf Yumuşak Dokulu Seçkin İplik</li>
             <li>• <strong>Kalıp:</strong> Rahat & Modern Tam Kalıp</li>
             <li>• <strong>Teslimat:</strong> Şeffaf Kargo Poşeti ile Kapıda Görerek Ödeme</li>
           </ul>
         </div>
 
-        <div class="space-y-3 pt-2 border-t border-line">
+        <div class="sticky bottom-0 bg-white/95 backdrop-blur-sm space-y-2.5 pt-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 border-t border-line z-20">
           <div>
             <span class="block text-xs font-bold text-ink mb-1.5">Beden Seçin:</span>
             <div id="qvSizes" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <button id="qvAddBtn" class="w-full py-3.5 rounded-2xl bg-ink text-white font-extrabold text-xs uppercase tracking-wider hover:bg-neutral-800 transition"></button>
+          <button id="qvAddBtn" class="w-full py-3.5 rounded-2xl bg-black text-white font-extrabold text-xs uppercase tracking-wider hover:bg-neutral-900 transition"></button>
         </div>
       </div>
     </div>
@@ -1692,24 +1692,165 @@
     let hoveredCardProdId = '';
     const manualCardMediaLock = {};
     let cardMediaAutoTimer = null;
+    let cardTouchStartX = 0;
+    let cardTouchStartY = 0;
+    let cardTouchProdId = '';
+    let qvTouchStartX = 0;
+    let qvTouchStartY = 0;
+    let socialProofTick = 0;
+    let socialProofTimer = null;
+
+    function formatSocialVal(raw) {
+      const s = String(raw ?? '').trim();
+      if (!s) return '';
+      if (/^\d+$/.test(s)) return Number(s).toLocaleString('tr-TR');
+      return s;
+    }
+
+    function getProductSocialProofMessages(prod) {
+      if (!prod) return [];
+      const msgs = [];
+      const v = formatSocialVal(prod.socialViews);
+      const c = formatSocialVal(prod.socialCart);
+      const s = formatSocialVal(prod.socialSold);
+      if (v) {
+        const isNum = /^\d[\d.]*$/.test(v);
+        msgs.push({
+          cls: 'text-indigo-700 bg-indigo-50/80 border-indigo-100',
+          html: isNum ? `👀 <span>24 saatte <strong>${esc(v)}</strong> kişi inceledi!</span>` : `👀 <span>${esc(v)}</span>`
+        });
+      }
+      if (c) {
+        const isNum = /^\d[\d.]*$/.test(c);
+        msgs.push({
+          cls: 'text-rose-600 bg-rose-50/80 border-rose-100',
+          html: isNum ? `❤️ <span><strong>${esc(c)}</strong> kişinin sepetinde, kaçırma!</span>` : `❤️ <span>${esc(c)}</span>`
+        });
+      }
+      if (s) {
+        const isNum = /^\d[\d.]*$/.test(s);
+        msgs.push({
+          cls: 'text-amber-700 bg-amber-50/80 border-amber-100',
+          html: isNum ? `🔥 <span>Son 24 saatte <strong>${esc(s)}</strong> kişi satın aldı!</span>` : `🔥 <span>${esc(s)}</span>`
+        });
+      }
+      return msgs;
+    }
+
+    function renderProductSocialProofHtml(prod, gridIdx) {
+      const msgs = getProductSocialProofMessages(prod);
+      if (!msgs.length) return '';
+      const cur = msgs[(socialProofTick + (gridIdx || 0)) % msgs.length];
+      return `<div data-social-prod-id="${esc(prod.id)}" data-social-offset="${gridIdx || 0}" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 overflow-hidden transition-colors duration-300 ${cur.cls}"><div class="card-promo-band-text w-full justify-start truncate">${cur.html}</div></div>`;
+    }
+
+    function startProductSocialProofTicker() {
+      if (socialProofTimer) { clearInterval(socialProofTimer); socialProofTimer = null; }
+      socialProofTimer = setInterval(() => {
+        if (document.hidden) return;
+        const camp = getActiveCampaign();
+        if (!camp || !Array.isArray(camp.products)) return;
+        socialProofTick++;
+        document.querySelectorAll('[data-social-prod-id]').forEach(el => {
+          const pid = el.getAttribute('data-social-prod-id');
+          const off = Number(el.getAttribute('data-social-offset')) || 0;
+          const prod = camp.products.find(p => p.id === pid);
+          const msgs = getProductSocialProofMessages(prod);
+          if (msgs.length <= 1) return;
+          const cur = msgs[(socialProofTick + off) % msgs.length];
+          el.className = `px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 overflow-hidden transition-colors duration-300 ${cur.cls}`;
+          el.innerHTML = `<div class="card-promo-band-text w-full justify-start truncate">${cur.html}</div>`;
+        });
+      }, 2800);
+    }
+
+    function applyCardSlideVisual(productId, targetIdx, mediaList) {
+      const cardEl = document.querySelector(`article[data-card-prod-id="${CSS.escape(productId)}"]`);
+      if (!cardEl) return false;
+      const trackEl = cardEl.querySelector('[data-card-track]');
+      if (!trackEl) return false;
+      trackEl.style.transform = `translateX(-${targetIdx * 100}%)`;
+      const counterEl = cardEl.querySelector('[data-card-counter]');
+      if (counterEl) counterEl.textContent = `${targetIdx + 1}/${mediaList.length}`;
+      const dotBtns = cardEl.querySelectorAll('[data-card-dot-idx]');
+      dotBtns.forEach(btn => {
+        const dIdx = Number(btn.getAttribute('data-card-dot-idx'));
+        if (dIdx === targetIdx) {
+          btn.className = 'bg-white text-ink px-1.5 py-0.5 scale-105 rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none';
+        } else {
+          btn.className = 'bg-black/45 text-white/90 px-1 py-0.5 hover:bg-black/70 rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none';
+        }
+      });
+      const slideMedia = mediaList[targetIdx];
+      if (slideMedia && slideMedia.type === 'video') {
+        const vids = trackEl.querySelectorAll('video');
+        vids.forEach(v => {
+          const lazy = v.getAttribute('data-lazy-src');
+          if (lazy && !v.getAttribute('src')) { v.setAttribute('src', lazy); v.load(); }
+          v.play().catch(() => {});
+        });
+      }
+      return true;
+    }
+
+    function handleCardTouchStart(e, productId) {
+      if (!e.touches || !e.touches.length) return;
+      cardTouchStartX = e.touches[0].clientX;
+      cardTouchStartY = e.touches[0].clientY;
+      cardTouchProdId = productId;
+    }
+
+    function handleCardTouchEnd(e, productId) {
+      if (!e.changedTouches || !e.changedTouches.length || cardTouchProdId !== productId) return;
+      const dx = e.changedTouches[0].clientX - cardTouchStartX;
+      const dy = e.changedTouches[0].clientY - cardTouchStartY;
+      cardTouchProdId = '';
+      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        stepCardMedia(null, productId, dx < 0 ? 1 : -1);
+      }
+    }
+
+    function handleQvTouchStart(e) {
+      if (!e.touches || !e.touches.length) return;
+      qvTouchStartX = e.touches[0].clientX;
+      qvTouchStartY = e.touches[0].clientY;
+    }
+
+    function handleQvTouchEnd(e) {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - qvTouchStartX;
+      const dy = e.changedTouches[0].clientY - qvTouchStartY;
+      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        stepQvSlide(dx < 0 ? 1 : -1);
+      }
+    }
 
     function stepCardMedia(event, productId, delta) {
       if (event) event.stopPropagation();
       const camp = getActiveCampaign();
       const prod = camp?.products.find(p => p.id === productId);
-      if (!prod || !prod.media || prod.media.length === 0) return;
+      const mediaList = (prod && prod.media && prod.media.length > 0) ? prod.media : (prod ? [{ type: 'image', url: prod.img }] : []);
+      if (mediaList.length <= 1) return;
       manualCardMediaLock[productId] = Date.now() + 12000;
       const cur = cardMediaIndex[productId] || 0;
-      cardMediaIndex[productId] = (cur + delta + prod.media.length) % prod.media.length;
-      renderProductsGrid();
+      const nextIdx = (cur + delta + mediaList.length) % mediaList.length;
+      cardMediaIndex[productId] = nextIdx;
+      if (!applyCardSlideVisual(productId, nextIdx, mediaList)) {
+        renderProductsGrid();
+      }
       renderBannerOverlayCarousel();
     }
 
     function setCardMedia(event, productId, idx) {
       if (event) event.stopPropagation();
+      const camp = getActiveCampaign();
+      const prod = camp?.products.find(p => p.id === productId);
+      const mediaList = (prod && prod.media && prod.media.length > 0) ? prod.media : (prod ? [{ type: 'image', url: prod.img }] : []);
       manualCardMediaLock[productId] = Date.now() + 12000;
       cardMediaIndex[productId] = idx;
-      renderProductsGrid();
+      if (!applyCardSlideVisual(productId, idx, mediaList)) {
+        renderProductsGrid();
+      }
       renderBannerOverlayCarousel();
     }
 
@@ -1732,27 +1873,7 @@
           const posInImgs = imgIndices.indexOf(curIdx);
           const nextIdx = imgIndices[(posInImgs + 1) % imgIndices.length];
           cardMediaIndex[prod.id] = nextIdx;
-          const nextMedia = mediaList[nextIdx];
-
-          const cardEl = document.querySelector(`article[data-card-prod-id="${CSS.escape(prod.id)}"]`);
-          if (!cardEl) return;
-          const imgEl = cardEl.querySelector('img[data-card-media-img]');
-          if (imgEl && nextMedia && nextMedia.url) {
-            imgEl.style.opacity = '0.65';
-            imgEl.src = nextMedia.url;
-            setTimeout(() => { imgEl.style.opacity = '1'; }, 120);
-          }
-          const counterEl = cardEl.querySelector('[data-card-counter]');
-          if (counterEl) counterEl.textContent = `${nextIdx + 1}/${mediaList.length}`;
-          const dotBtns = cardEl.querySelectorAll('[data-card-dot-idx]');
-          dotBtns.forEach(btn => {
-            const dIdx = Number(btn.getAttribute('data-card-dot-idx'));
-            if (dIdx === nextIdx) {
-              btn.className = 'bg-white text-ink px-1.5 py-0.5 scale-105 rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none';
-            } else {
-              btn.className = 'bg-black/45 text-white/90 px-1 py-0.5 hover:bg-black/70 rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none';
-            }
-          });
+          applyCardSlideVisual(prod.id, nextIdx, mediaList);
         });
       }, 3500);
     }
@@ -1781,11 +1902,17 @@
 
         return `
           <article data-card-prod-id="${esc(prod.id)}" onmouseenter="hoveredCardProdId='${esc(prod.id)}'" onmouseleave="if(hoveredCardProdId==='${esc(prod.id)}') hoveredCardProdId=''" class="group bg-white rounded-2xl sm:rounded-3xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emeraldLux-600/15' : 'border-line'} ${isPassiveCard ? 'opacity-50 grayscale-[35%] select-none' : 'hover:shadow-editorial'} overflow-hidden shadow-card transition-all duration-300 flex flex-col">
-            <div class="relative aspect-[3/4] bg-neutral-900 overflow-hidden">
-              ${activeMedia.type === 'video'
-                ? `<video data-lazy-src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || prod.img || '')}" preload="none" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
-                : `<img data-card-media-img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" loading="lazy" decoding="async" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-all duration-500" />`
-              }
+            <div ontouchstart="handleCardTouchStart(event, '${esc(prod.id)}')" ontouchend="handleCardTouchEnd(event, '${esc(prod.id)}')" class="relative aspect-[3/4] bg-neutral-900 overflow-hidden touch-pan-y select-none">
+              <div data-card-track="${esc(prod.id)}" class="flex w-full h-full transition-transform duration-500 ease-out will-change-transform" style="transform: translateX(-${activeIdx * 100}%);">
+                ${mediaList.map((m, mIdx) => `
+                  <div class="w-full h-full min-w-full shrink-0 overflow-hidden">
+                    ${m.type === 'video'
+                      ? `<video data-lazy-src="${esc(m.url)}" poster="${esc(m.poster || prod.img || '')}" preload="none" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${mIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
+                      : `<img src="${esc(m.url)}" alt="${esc(prod.title)}" loading="lazy" decoding="async" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${mIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-transform duration-700" />`
+                    }
+                  </div>
+                `).join('')}
+              </div>
               <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1 pointer-events-none z-10">
                 <div class="flex flex-col items-start gap-1">
                   <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/90 backdrop-blur text-ink shadow-2xs">${esc(prod.tag || 'YENİ')}</span>
@@ -1842,6 +1969,7 @@
               </div>
 
               <div class="space-y-2.5 pt-1">
+                ${renderProductSocialProofHtml(prod, gridIdx)}
                 <div id="size-row-${esc(prod.id)}" class="p-1.5 rounded-xl bg-alabaster border border-line transition ${isBoxFull ? 'opacity-60 pointer-events-none' : ''}">
                   <div class="flex items-center justify-between px-1 mb-1">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Beden Seç:</span>
@@ -1883,6 +2011,7 @@
       }).join('');
       startCardPromoBandTicker();
       startCardMediaAutoSlide();
+      startProductSocialProofTicker();
     }
 
     function renderCheckoutAndDrawer() {
@@ -2079,15 +2208,27 @@
       const videoIndices = mediaList.map((m, i) => m.type === 'video' ? (i + 1) + '. sıra' : null).filter(Boolean);
       document.getElementById('qvVideoSlotInfo').textContent = videoIndices.length > 0 ? `🎬 Video: ${videoIndices.join(', ')}` : `${mediaList.length} Görsel`;
 
+      const trackHtml = `
+        <div class="flex w-full h-full transition-transform duration-500 ease-out will-change-transform" style="transform: translateX(-${activeQvMediaIdx * 100}%);">
+          ${mediaList.map((m, idx) => `
+            <div class="w-full h-full min-w-full shrink-0">
+              ${m.type === 'video'
+                ? `<video ${idx === activeQvMediaIdx ? 'id="qvActiveVideoEl" autoplay' : ''} src="${esc(m.url)}" poster="${esc(m.poster || activeQvProduct.img || '')}" ${qvVideoMuted ? 'muted' : ''} loop playsinline controls class="w-full h-full object-cover"></video>`
+                : `<img src="${esc(m.url)}" alt="${esc(activeQvProduct.title)}" class="w-full h-full object-cover" />`
+              }
+            </div>
+          `).join('')}
+        </div>
+      `;
+      stage.innerHTML = trackHtml;
+
       if (cur.type === 'video') {
-        stage.innerHTML = `<video id="qvActiveVideoEl" src="${esc(cur.url)}" poster="${esc(cur.poster || activeQvProduct.img || '')}" autoplay ${qvVideoMuted ? 'muted' : ''} loop playsinline controls class="w-full h-full object-cover"></video>`;
         typeBadge.textContent = `▶ ${activeQvMediaIdx + 1}. SIRA VİDEO`;
         typeBadge.classList.remove('hidden');
         muteBtn.classList.remove('hidden');
         muteBtn.classList.add('inline-flex');
         muteBtn.innerHTML = qvVideoMuted ? '<span>🔇 Sesi Aç</span>' : '<span>🔊 Sesi Kapat</span>';
       } else {
-        stage.innerHTML = `<img src="${esc(cur.url)}" alt="${esc(activeQvProduct.title)}" class="w-full h-full object-cover" />`;
         typeBadge.classList.add('hidden');
         muteBtn.classList.add('hidden');
         muteBtn.classList.remove('inline-flex');
