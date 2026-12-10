@@ -572,6 +572,37 @@ function sendCompressed(req, res, statusCode, contentType, bodyStr, extraHeaders
   res.end(buf);
 }
 
+function slugifyTr(str) {
+  return String(str || '')
+    .replace(/Ğ/g, 'g').replace(/ğ/g, 'g')
+    .replace(/Ü/g, 'u').replace(/ü/g, 'u')
+    .replace(/Ş/g, 's').replace(/ş/g, 's')
+    .replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i')
+    .replace(/Ö/g, 'o').replace(/ö/g, 'o')
+    .replace(/Ç/g, 'c').replace(/ç/g, 'c')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'paket';
+}
+
+function getCampaignSlug(camp) {
+  if (!camp) return 'paket';
+  const raw = String(camp.slug || '').trim();
+  if (raw) return slugifyTr(raw);
+  return slugifyTr(camp.tabTitle || camp.packName || camp.id || 'paket');
+}
+
+function findCampaignBySlugOrId(campaigns, slugOrId) {
+  const clean = decodeURIComponent(String(slugOrId || '')).replace(/^\/+|\/+$/g, '').trim().toLowerCase();
+  if (!clean) return null;
+  const active = (campaigns || []).filter(c => c && c.active !== false);
+  return (
+    active.find(c => getCampaignSlug(c) === clean) ||
+    active.find(c => String(c.id || '').toLowerCase() === clean) ||
+    null
+  );
+}
+
 function buildSeoPackage(data, targetCamp = null) {
   const s = data.siteSettings || {};
   const dom = s.domain || 'giyimfirsatlari.com';
@@ -580,7 +611,7 @@ function buildSeoPackage(data, targetCamp = null) {
   const reviews = Array.isArray(data.reviews) ? data.reviews : [];
   const faqs = Array.isArray(data.faqs) ? data.faqs : [];
 
-  const canonicalUrl = targetCamp ? `https://${dom}/paket/${encodeURIComponent(targetCamp.id)}` : `https://${dom}/`;
+  const canonicalUrl = targetCamp ? `https://${dom}/${encodeURIComponent(getCampaignSlug(targetCamp))}` : `https://${dom}/`;
   const firstProdWithImg = (targetCamp ? (targetCamp.products || []) : activeCamps.flatMap(c => c.products || []))
     .find(p => p && p.active !== false && p.img);
   const ogImage = toAbsUrl(dom, firstProdWithImg?.img || s.logoUrl || '/favicon.svg');
@@ -631,7 +662,7 @@ function buildSeoPackage(data, targetCamp = null) {
   const productSchemas = (targetCamp ? [targetCamp] : activeCamps).map((c, idx) => {
     const prods = (c.products || []).filter(p => p.active !== false);
     const images = prods.slice(0, 6).map(p => toAbsUrl(dom, p.img)).filter(Boolean);
-    const campUrl = `https://${dom}/paket/${encodeURIComponent(c.id)}`;
+    const campUrl = `https://${dom}/${encodeURIComponent(getCampaignSlug(c))}`;
     return {
       '@type': 'Product',
       '@id': `${campUrl}#product`,
@@ -709,7 +740,7 @@ function buildSeoPackage(data, targetCamp = null) {
         '@type': 'ListItem',
         position: i + 1,
         name: c.packName || c.tabTitle,
-        url: `https://${dom}/paket/${encodeURIComponent(c.id)}`
+        url: `https://${dom}/${encodeURIComponent(getCampaignSlug(c))}`
       }))
     });
   }
@@ -748,7 +779,8 @@ function buildSeoPackage(data, targetCamp = null) {
   // SSR semantic internal links & crawlable bundle summary
   const seoLinksHtml = activeCamps.map(c => {
     const unitP = Math.round((Number(c.bundlePrice) || 0) / Math.max(1, Number(c.requiredQty) || 1));
-    return `<a href="/paket/${encodeURIComponent(c.id)}" onclick="event.preventDefault(); selectCampaign('${escapeAttrSeo(c.id)}'); document.getElementById('urun-koleksiyonu')?.scrollIntoView({behavior:'smooth'});" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-alabaster hover:bg-sand border border-line text-xs font-bold text-ink transition">${escapeAttrSeo(c.tabTitle)} · <span class="font-mono text-emeraldLux-600">${Number(c.bundlePrice).toLocaleString('tr-TR')} ₺</span> <span class="text-[10px] text-neutral-500">(Adet ~${unitP} ₺)</span></a>`;
+    const cSlug = getCampaignSlug(c);
+    return `<a href="/${encodeURIComponent(cSlug)}" onclick="event.preventDefault(); selectCampaign('${escapeAttrSeo(c.id)}'); document.getElementById('urun-koleksiyonu')?.scrollIntoView({behavior:'smooth'});" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-alabaster hover:bg-sand border border-line text-xs font-bold text-ink transition">${escapeAttrSeo(c.tabTitle)} · <span class="font-mono text-emeraldLux-600">${Number(c.bundlePrice).toLocaleString('tr-TR')} ₺</span> <span class="text-[10px] text-neutral-500">(Adet ~${unitP} ₺)</span></a>`;
   }).join(' ');
 
   return { pageTitle, pageDesc, canonicalUrl, metaTags, seoLinksHtml };
@@ -812,14 +844,15 @@ const server = http.createServer(async (req, res) => {
         .join('\n');
       urls.push(`  <url>\n    <loc>https://${dom}/</loc>\n    <lastmod>${now}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n${homeImgs}\n  </url>`);
 
-      // Per-campaign SEO URLs (/paket/:id)
+      // Per-campaign SEO URLs (/:slug)
       for (const c of activeCamps) {
+        const cSlug = getCampaignSlug(c);
         const cImgs = (c.products || [])
           .filter(p => p.active !== false && p.img)
           .slice(0, 8)
           .map(p => `    <image:image><image:loc>${escapeXmlSeo(toAbsUrl(dom, p.img))}</image:loc><image:title>${escapeXmlSeo(p.title + ' - ' + (c.tabTitle || ''))}</image:title></image:image>`)
           .join('\n');
-        urls.push(`  <url>\n    <loc>https://${dom}/paket/${encodeURIComponent(c.id)}</loc>\n    <lastmod>${now}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n${cImgs}\n  </url>`);
+        urls.push(`  <url>\n    <loc>https://${dom}/${encodeURIComponent(cSlug)}</loc>\n    <lastmod>${now}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n${cImgs}\n  </url>`);
       }
 
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>`;
@@ -863,6 +896,7 @@ const server = http.createServer(async (req, res) => {
         .filter(c => c.active !== false)
         .map(c => ({
           ...c,
+          slug: getCampaignSlug(c),
           products: (c.products || []).filter(p => p.active !== false)
         }));
       sendJson(res, 200, {
@@ -1177,48 +1211,66 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // HTML ROUTES (Storefront with SSR SEO + JSON-LD + Marketing Injection & /paket/:id SEO URLs)
-    if (pathname === '/' || pathname === '/index.html' || pathname.startsWith('/paket/')) {
-      const indexPath = path.join(PUBLIC_DIR, 'index.html');
-      let html = fs.readFileSync(indexPath, 'utf8');
-      const data = loadStoreData();
-      let targetCamp = null;
-      if (pathname.startsWith('/paket/')) {
-        const slug = decodeURIComponent(pathname.replace(/^\/paket\//, '').replace(/\/+$/, '')).trim();
-        targetCamp = (data.campaigns || []).find(c => c.active !== false && String(c.id) === slug) || null;
+    // HTML ROUTES (Storefront with SSR SEO + JSON-LD + Marketing Injection & /:slug or /paket/:id SEO URLs)
+    {
+      const dataForRoute = loadStoreData();
+      let matchedRouteCamp = null;
+      const isRootStorefront = pathname === '/' || pathname === '/index.html';
+      const isLegacyPaket = pathname.startsWith('/paket/');
+      const cleanSeg = pathname.replace(/^\/+|\/+$/g, '');
+      const isPotentialSlug =
+        !isRootStorefront &&
+        !isLegacyPaket &&
+        cleanSeg &&
+        !cleanSeg.includes('/') &&
+        !cleanSeg.includes('.') &&
+        !['admin', 'api', 'app', 'uploads', 'xml', 'robots.txt', 'sitemap.xml'].includes(cleanSeg.toLowerCase());
+
+      if (isLegacyPaket) {
+        matchedRouteCamp = findCampaignBySlugOrId(dataForRoute.campaigns, pathname.replace(/^\/paket\//, ''));
+      } else if (isPotentialSlug) {
+        matchedRouteCamp = findCampaignBySlugOrId(dataForRoute.campaigns, cleanSeg);
       }
-      const seo = buildSeoPackage(data, targetCamp);
-      const inj = buildStorefrontInjections(data.siteSettings);
 
-      // Update dynamic SSR title, description, canonical & og tags
-      html = html.replace(/<title id="pageMetaTitle">[\s\S]*?<\/title>/i, `<title id="pageMetaTitle">${escapeAttrSeo(seo.pageTitle)}</title>`);
-      html = html.replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttrSeo(seo.pageDesc)}" />`);
-      html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeAttrSeo(seo.canonicalUrl)}" />`);
-      html = html.replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttrSeo(seo.pageTitle)}" />`);
-      html = html.replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttrSeo(seo.canonicalUrl)}" />`);
-      html = html.replace('<!-- SSR_SEO_LINKS -->', seo.seoLinksHtml);
+      if (isRootStorefront || isLegacyPaket || matchedRouteCamp) {
+        const indexPath = path.join(PUBLIC_DIR, 'index.html');
+        let html = fs.readFileSync(indexPath, 'utf8');
+        const data = dataForRoute;
+        const targetCamp = matchedRouteCamp;
+        const seo = buildSeoPackage(data, targetCamp);
+        const inj = buildStorefrontInjections(data.siteSettings);
 
-      const combinedHead = [seo.metaTags, inj.headHtml].filter(Boolean).join('\n  ');
-      const activeCampaigns = (data.campaigns || [])
-        .filter(c => c.active !== false)
-        .map(c => ({ ...c, products: (c.products || []).filter(p => p.active !== false) }));
-      const initialStorePayload = {
-        siteSettings: sanitizePublicSiteSettings(data.siteSettings),
-        heroBanners: (data.heroBanners || []).filter(h => h.active !== false),
-        campaigns: activeCampaigns,
-        upsells: (data.upsells || []).filter(u => u.active !== false),
-        reviews: data.reviews || [],
-        faqs: data.faqs || []
-      };
-      const safeStoreJson = JSON.stringify(initialStorePayload).replace(/<\//g, '<\\/').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-      const bootScript = `<script>window.__INITIAL_STORE_CONFIG__=${safeStoreJson};</script>`;
-      const headInject = [combinedHead, bootScript].filter(Boolean).join('\n  ');
-      if (headInject) html = html.replace('</head>', `  ${headInject}\n</head>`);
-      if (inj.bodyStartHtml) html = html.replace(/<body([^>]*)>/i, `<body$1>\n  ${inj.bodyStartHtml}`);
-      if (inj.bodyEndHtml) html = html.replace('</body>', `  ${inj.bodyEndHtml}\n</body>`);
+        // Update dynamic SSR title, description, canonical & og tags
+        html = html.replace(/<title id="pageMetaTitle">[\s\S]*?<\/title>/i, `<title id="pageMetaTitle">${escapeAttrSeo(seo.pageTitle)}</title>`);
+        html = html.replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttrSeo(seo.pageDesc)}" />`);
+        html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeAttrSeo(seo.canonicalUrl)}" />`);
+        html = html.replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttrSeo(seo.pageTitle)}" />`);
+        html = html.replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttrSeo(seo.canonicalUrl)}" />`);
+        html = html.replace('<!-- SSR_SEO_LINKS -->', seo.seoLinksHtml);
 
-      sendCompressed(req, res, 200, 'text/html; charset=utf-8', html, { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' });
-      return;
+        const combinedHead = [seo.metaTags, inj.headHtml].filter(Boolean).join('\n  ');
+        const activeCampaigns = (data.campaigns || [])
+          .filter(c => c.active !== false)
+          .map(c => ({ ...c, slug: getCampaignSlug(c), products: (c.products || []).filter(p => p.active !== false) }));
+        const initialStorePayload = {
+          siteSettings: sanitizePublicSiteSettings(data.siteSettings),
+          heroBanners: (data.heroBanners || []).filter(h => h.active !== false),
+          campaigns: activeCampaigns,
+          upsells: (data.upsells || []).filter(u => u.active !== false),
+          reviews: data.reviews || [],
+          faqs: data.faqs || []
+        };
+        const safeStoreJson = JSON.stringify(initialStorePayload).replace(/<\//g, '<\\/').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+        const initCampIdJson = JSON.stringify(targetCamp ? targetCamp.id : null);
+        const bootScript = `<script>window.__INITIAL_CAMPAIGN_ID__=${initCampIdJson};window.__INITIAL_STORE_CONFIG__=${safeStoreJson};</script>`;
+        const headInject = [combinedHead, bootScript].filter(Boolean).join('\n  ');
+        if (headInject) html = html.replace('</head>', `  ${headInject}\n</head>`);
+        if (inj.bodyStartHtml) html = html.replace(/<body([^>]*)>/i, `<body$1>\n  ${inj.bodyStartHtml}`);
+        if (inj.bodyEndHtml) html = html.replace('</body>', `  ${inj.bodyEndHtml}\n</body>`);
+
+        sendCompressed(req, res, 200, 'text/html; charset=utf-8', html, { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' });
+        return;
+      }
     }
 
     // LIVE XML EXPORT FEEDS (/xml/:id)

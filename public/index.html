@@ -67,6 +67,9 @@
     @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(13, 122, 95, 0.35); } 50% { box-shadow: 0 0 0 8px rgba(13, 122, 95, 0); } }
     .btn-ready-pulse { animation: pulseGlow 2.2s infinite; }
     .editorial-grid-bg { background-image: radial-gradient(rgba(181, 132, 80, 0.14) 1px, transparent 1px); background-size: 24px 24px; }
+    @keyframes promoBandSlideIn { 0% { opacity: 0; transform: translateY(7px); } 100% { opacity: 1; transform: translateY(0); } }
+    .card-promo-band { transition: background-color 0.45s ease, color 0.35s ease; }
+    .card-promo-band-text { display: inline-flex; align-items: center; justify-content: center; gap: 5px; animation: promoBandSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
 </head>
 <body class="font-sans selection:bg-ink selection:text-white pb-28 lg:pb-16">
@@ -886,8 +889,18 @@
 
         if (STORE.campaigns.length > 0) {
           const initId = window.__INITIAL_CAMPAIGN_ID__;
-          const hasInit = initId && STORE.campaigns.some(c => c.id === initId);
-          activeCampaignId = hasInit ? initId : STORE.campaigns[0].id;
+          let matchedCamp = initId ? STORE.campaigns.find(c => c.id === initId) : null;
+          if (!matchedCamp) {
+            const pathClean = decodeURIComponent((window.location.pathname || '').replace(/^\/+|\/+$/g, '')).replace(/^paket\//i, '').trim().toLowerCase();
+            if (pathClean && pathClean !== 'index.html') {
+              matchedCamp = STORE.campaigns.find(c => getCampaignSlug(c) === pathClean || String(c.id || '').toLowerCase() === pathClean) || null;
+            }
+          }
+          activeCampaignId = matchedCamp ? matchedCamp.id : STORE.campaigns[0].id;
+          if (matchedCamp) {
+            const cTitle = matchedCamp.packName || matchedCamp.tabTitle || '';
+            if (cTitle) document.title = `${cTitle} — ${s.brandName || 'GİYİM FIRSATLARI'}`;
+          }
           STORE.campaigns.forEach(c => { boxSelectionsByCampaign[c.id] = []; });
         }
 
@@ -1134,7 +1147,80 @@
     // =========================================================================
     // BUNDLE SELECTION & STRICT LIMIT LOGIC
     // =========================================================================
-    function selectCampaign(campId) {
+    function slugifyTr(str) {
+      return String(str || '')
+        .replace(/Ğ/g, 'g').replace(/ğ/g, 'g')
+        .replace(/Ü/g, 'u').replace(/ü/g, 'u')
+        .replace(/Ş/g, 's').replace(/ş/g, 's')
+        .replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i')
+        .replace(/Ö/g, 'o').replace(/ö/g, 'o')
+        .replace(/Ç/g, 'c').replace(/ç/g, 'c')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'paket';
+    }
+
+    function getCampaignSlug(camp) {
+      if (!camp) return 'paket';
+      const raw = String(camp.slug || '').trim();
+      if (raw) return slugifyTr(raw);
+      return slugifyTr(camp.tabTitle || camp.packName || camp.id || 'paket');
+    }
+
+    const DEFAULT_CARD_PROMO_BANDS = [
+      { text: '👁️ Önce Gör Sonra Öde', bgColor: '#16a34a', textColor: '#ffffff' },
+      { text: '📦 Şeffaf Kargo Güvencesi', bgColor: '#ec4899', textColor: '#ffffff' },
+      { text: '⚡ Hızlı Teslimat', bgColor: '#0284c7', textColor: '#ffffff' },
+      { text: '🔥 En Çok Satan Paket', bgColor: '#111827', textColor: '#ffffff' }
+    ];
+
+    let cardPromoBandTick = 0;
+    let cardPromoBandTimer = null;
+
+    function getCardPromoBands() {
+      const s = (STORE && STORE.siteSettings) || {};
+      if (s.cardPromoBandEnabled === false) return [];
+      const arr = Array.isArray(s.cardPromoBands) ? s.cardPromoBands.filter(b => b && String(b.text || '').trim()) : [];
+      return arr.length > 0 ? arr : DEFAULT_CARD_PROMO_BANDS;
+    }
+
+    function renderCardPromoBandHtml(offsetIdx, compact) {
+      const bands = getCardPromoBands();
+      if (!bands.length) return '';
+      const idx = (cardPromoBandTick + (Number(offsetIdx) || 0)) % bands.length;
+      const item = bands[idx];
+      const bg = item.bgColor || '#16a34a';
+      const fg = item.textColor || '#ffffff';
+      const padCls = compact ? 'py-1 px-1.5 text-[9.5px] rounded-b-xl' : 'py-1.5 px-2 text-[11px] sm:text-xs';
+      return `<div class="card-promo-band w-full ${padCls} font-extrabold tracking-wide text-center leading-tight select-none overflow-hidden" data-band-offset="${Number(offsetIdx) || 0}" style="background-color:${esc(bg)};color:${esc(fg)};"><span class="card-promo-band-text">${esc(item.text)}</span></div>`;
+    }
+
+    function startCardPromoBandTicker() {
+      if (cardPromoBandTimer) { clearInterval(cardPromoBandTimer); cardPromoBandTimer = null; }
+      const bands = getCardPromoBands();
+      if (bands.length <= 1) return;
+      const s = (STORE && STORE.siteSettings) || {};
+      const ms = Math.max(1500, Math.min(10000, Number(s.cardPromoBandIntervalMs) || 3000));
+      cardPromoBandTimer = setInterval(() => {
+        const list = getCardPromoBands();
+        if (list.length <= 1) return;
+        cardPromoBandTick = (cardPromoBandTick + 1) % list.length;
+        document.querySelectorAll('.card-promo-band[data-band-offset]').forEach(el => {
+          const off = Number(el.getAttribute('data-band-offset')) || 0;
+          const item = list[(cardPromoBandTick + off) % list.length];
+          if (!item) return;
+          el.style.backgroundColor = item.bgColor || '#16a34a';
+          el.style.color = item.textColor || '#ffffff';
+          const span = document.createElement('span');
+          span.className = 'card-promo-band-text';
+          span.textContent = item.text || '';
+          el.innerHTML = '';
+          el.appendChild(span);
+        });
+      }, ms);
+    }
+
+    function selectCampaign(campId, opts = {}) {
       const changed = activeCampaignId !== campId;
       activeCampaignId = campId;
       const camp = getActiveCampaign();
@@ -1152,6 +1238,17 @@
           topHeroPaused = false;
         }
       }
+      if (opts.updateUrl !== false) {
+        try {
+          const targetPath = '/' + encodeURIComponent(getCampaignSlug(camp));
+          const targetFull = targetPath + (window.location.search || '');
+          if (window.location.pathname !== targetPath) {
+            window.history.pushState({ campId: camp.id }, '', targetFull);
+          }
+          const brandName = (STORE.siteSettings && STORE.siteSettings.brandName) || 'GİYİM FIRSATLARI';
+          document.title = `${camp.packName || camp.tabTitle} — ${brandName}`;
+        } catch (e) {}
+      }
       renderAll();
       if (changed) {
         trackViewContent(camp);
@@ -1159,6 +1256,17 @@
         if (track) track.scrollTo({ left: 0, behavior: 'smooth' });
       }
     }
+
+    window.addEventListener('popstate', () => {
+      if (!STORE || !Array.isArray(STORE.campaigns) || !STORE.campaigns.length) return;
+      const pathClean = decodeURIComponent((window.location.pathname || '').replace(/^\/+|\/+$/g, '')).replace(/^paket\//i, '').trim().toLowerCase();
+      const found = pathClean
+        ? STORE.campaigns.find(c => getCampaignSlug(c) === pathClean || String(c.id || '').toLowerCase() === pathClean)
+        : STORE.campaigns[0];
+      if (found && found.id !== activeCampaignId) {
+        selectCampaign(found.id, { updateUrl: false });
+      }
+    });
 
     function scrollBannerOverlayCarousel(dir) {
       const track = document.getElementById('bannerOverlayCarousel');
@@ -1371,7 +1479,7 @@
         return `
           <div class="w-[186px] sm:w-[202px] shrink-0 bg-white text-ink rounded-2xl p-1.5 shadow-2xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emerald-400/50' : 'border-white/90'} ${isPassiveCard ? 'opacity-55 grayscale-[35%]' : ''} flex flex-col justify-between transition-all duration-300">
             <div>
-              <div class="relative aspect-[3/4] rounded-xl overflow-hidden bg-neutral-900">
+              <div class="relative aspect-[3/4] ${getCardPromoBands().length ? 'rounded-t-xl' : 'rounded-xl'} overflow-hidden bg-neutral-900">
                 ${activeMedia.type === 'video'
                   ? `<video data-lazy-src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || prod.img || '')}" preload="none" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
                   : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" ${imgPriority} onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'hover:scale-105 cursor-pointer'} transition-transform duration-500" />`
@@ -1384,8 +1492,9 @@
                   ? `<div class="absolute top-2 right-2 px-2 h-7 rounded-full bg-emeraldLux-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-md">✓ ${inBoxCount}</div>`
                   : (!isPassiveCard ? `<button type="button" onclick="openQuickView('${esc(prod.id)}', ${activeIdx})" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/95 hover:bg-white text-ink shadow-md flex items-center justify-center text-xs transition cursor-pointer">🔍</button>` : '')
                 }
-                <div class="absolute bottom-0 inset-x-0 bg-ink/90 backdrop-blur-xs text-white text-[9px] font-extrabold tracking-widest uppercase py-1.5 text-center">${esc(shipLabel)}</div>
+                ${!getCardPromoBands().length ? `<div class="absolute bottom-0 inset-x-0 bg-ink/90 backdrop-blur-xs text-white text-[9px] font-extrabold tracking-widest uppercase py-1.5 text-center">${esc(shipLabel)}</div>` : ''}
               </div>
+              ${renderCardPromoBandHtml(pIdx, true)}
 
               <h3 onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="text-[11px] sm:text-xs font-semibold text-ink text-center line-clamp-2 leading-snug mt-2 px-1 min-h-[32px] ${isPassiveCard ? '' : 'cursor-pointer hover:text-bronze-600'}">${esc(prod.title)}</h3>
 
@@ -1414,6 +1523,7 @@
           </div>
         `;
       }).join('');
+      startCardPromoBandTicker();
     }
 
     function renderStickyTray() {
@@ -1488,11 +1598,16 @@
       }
     }
 
+    let hoveredCardProdId = '';
+    const manualCardMediaLock = {};
+    let cardMediaAutoTimer = null;
+
     function stepCardMedia(event, productId, delta) {
       if (event) event.stopPropagation();
       const camp = getActiveCampaign();
       const prod = camp?.products.find(p => p.id === productId);
       if (!prod || !prod.media || prod.media.length === 0) return;
+      manualCardMediaLock[productId] = Date.now() + 12000;
       const cur = cardMediaIndex[productId] || 0;
       cardMediaIndex[productId] = (cur + delta + prod.media.length) % prod.media.length;
       renderProductsGrid();
@@ -1501,9 +1616,54 @@
 
     function setCardMedia(event, productId, idx) {
       if (event) event.stopPropagation();
+      manualCardMediaLock[productId] = Date.now() + 12000;
       cardMediaIndex[productId] = idx;
       renderProductsGrid();
       renderBannerOverlayCarousel();
+    }
+
+    function startCardMediaAutoSlide() {
+      if (cardMediaAutoTimer) { clearInterval(cardMediaAutoTimer); cardMediaAutoTimer = null; }
+      cardMediaAutoTimer = setInterval(() => {
+        if (document.hidden) return;
+        const qv = document.getElementById('quickViewModal');
+        if (qv && !qv.classList.contains('hidden')) return;
+        const camp = getActiveCampaign();
+        if (!camp || !Array.isArray(camp.products)) return;
+        const now = Date.now();
+        camp.products.forEach(prod => {
+          if (!prod || hoveredCardProdId === prod.id) return;
+          if (manualCardMediaLock[prod.id] && manualCardMediaLock[prod.id] > now) return;
+          const mediaList = (prod.media && prod.media.length > 0) ? prod.media : [{ type: 'image', url: prod.img }];
+          const imgIndices = mediaList.map((m, i) => (m && m.type !== 'video' && m.url ? i : -1)).filter(i => i >= 0);
+          if (imgIndices.length <= 1) return;
+          const curIdx = Math.min(cardMediaIndex[prod.id] || 0, mediaList.length - 1);
+          const posInImgs = imgIndices.indexOf(curIdx);
+          const nextIdx = imgIndices[(posInImgs + 1) % imgIndices.length];
+          cardMediaIndex[prod.id] = nextIdx;
+          const nextMedia = mediaList[nextIdx];
+
+          const cardEl = document.querySelector(`article[data-card-prod-id="${CSS.escape(prod.id)}"]`);
+          if (!cardEl) return;
+          const imgEl = cardEl.querySelector('img[data-card-media-img]');
+          if (imgEl && nextMedia && nextMedia.url) {
+            imgEl.style.opacity = '0.65';
+            imgEl.src = nextMedia.url;
+            setTimeout(() => { imgEl.style.opacity = '1'; }, 120);
+          }
+          const counterEl = cardEl.querySelector('[data-card-counter]');
+          if (counterEl) counterEl.textContent = `${nextIdx + 1}/${mediaList.length}`;
+          const dotBtns = cardEl.querySelectorAll('[data-card-dot-idx]');
+          dotBtns.forEach(btn => {
+            const dIdx = Number(btn.getAttribute('data-card-dot-idx'));
+            if (dIdx === nextIdx) {
+              btn.className = 'bg-white text-ink px-1.5 py-0.5 scale-105 rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none';
+            } else {
+              btn.className = 'bg-black/45 text-white/90 px-1 py-0.5 hover:bg-black/70 rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none';
+            }
+          });
+        });
+      }, 3500);
     }
 
     function renderProductsGrid() {
@@ -1513,7 +1673,7 @@
       const isBoxFull = items.length >= camp.requiredQty;
       const unitCost = formatTL(camp.bundlePrice / camp.requiredQty);
 
-      document.getElementById('productsGrid').innerHTML = camp.products.map(prod => {
+      document.getElementById('productsGrid').innerHTML = camp.products.map((prod, gridIdx) => {
         const prodSizes = getProductSizes(camp, prod);
         const rawSelSize = cardSizes[prod.id] || preferredGlobalSize || '';
         const selectedForThisCard = prodSizes.includes(rawSelSize) ? rawSelSize : '';
@@ -1529,11 +1689,11 @@
         const prodDiscountPct = prodRegular > prodBundleUnitNum ? Math.round((1 - (prodBundleUnitNum / prodRegular)) * 100) : 0;
 
         return `
-          <article class="group bg-white rounded-2xl sm:rounded-3xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emeraldLux-600/15' : 'border-line'} ${isPassiveCard ? 'opacity-50 grayscale-[35%] select-none' : 'hover:shadow-editorial'} overflow-hidden shadow-card transition-all duration-300 flex flex-col">
+          <article data-card-prod-id="${esc(prod.id)}" onmouseenter="hoveredCardProdId='${esc(prod.id)}'" onmouseleave="if(hoveredCardProdId==='${esc(prod.id)}') hoveredCardProdId=''" class="group bg-white rounded-2xl sm:rounded-3xl border ${inBoxCount > 0 ? 'border-emeraldLux-600 ring-2 ring-emeraldLux-600/15' : 'border-line'} ${isPassiveCard ? 'opacity-50 grayscale-[35%] select-none' : 'hover:shadow-editorial'} overflow-hidden shadow-card transition-all duration-300 flex flex-col">
             <div class="relative aspect-[3/4] bg-neutral-900 overflow-hidden">
               ${activeMedia.type === 'video'
                 ? `<video data-lazy-src="${esc(activeMedia.url)}" poster="${esc(activeMedia.poster || prod.img || '')}" preload="none" muted loop playsinline onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'cursor-pointer'}"></video>`
-                : `<img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" loading="lazy" decoding="async" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-transform duration-700" />`
+                : `<img data-card-media-img src="${esc(activeMedia.url)}" alt="${esc(prod.title)}" loading="lazy" decoding="async" onclick="${isPassiveCard ? '' : `openQuickView('${esc(prod.id)}', ${activeIdx})`}" class="w-full h-full object-cover ${isPassiveCard ? 'cursor-not-allowed' : 'group-hover:scale-105 cursor-pointer'} transition-all duration-500" />`
               }
               <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1 pointer-events-none z-10">
                 <div class="flex flex-col items-start gap-1">
@@ -1545,7 +1705,7 @@
                 </div>
                 ${inBoxCount > 0
                   ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emeraldLux-600 text-white shadow-sm">✓ Kutuda (${inBoxCount})</span>`
-                  : (isPassiveCard ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-ink/80 text-white">Paket Doldu</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 text-white backdrop-blur">${activeIdx + 1}/${mediaList.length}</span>`)
+                  : (isPassiveCard ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-ink/80 text-white">Paket Doldu</span>` : `<span data-card-counter class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 text-white backdrop-blur">${activeIdx + 1}/${mediaList.length}</span>`)
                 }
               </div>
 
@@ -1560,7 +1720,7 @@
 
               <div class="absolute bottom-11 left-0 right-0 z-10 flex items-center justify-center gap-1">
                 ${mediaList.map((m, mIdx) => `
-                  <button type="button" onclick="setCardMedia(event, '${esc(prod.id)}', ${mIdx})" class="${mIdx === activeIdx ? 'bg-white text-ink px-1.5 py-0.5 scale-105' : 'bg-black/45 text-white/90 px-1 py-0.5 hover:bg-black/70'} rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none">
+                  <button type="button" data-card-dot-idx="${mIdx}" onclick="setCardMedia(event, '${esc(prod.id)}', ${mIdx})" class="${mIdx === activeIdx ? 'bg-white text-ink px-1.5 py-0.5 scale-105' : 'bg-black/45 text-white/90 px-1 py-0.5 hover:bg-black/70'} rounded-full text-[9px] font-mono font-bold backdrop-blur transition cursor-pointer leading-none">
                     ${m.type === 'video' ? '▶' : (mIdx + 1)}
                   </button>
                 `).join('')}
@@ -1570,6 +1730,7 @@
                 Kutuyla: <strong class="text-white font-extrabold">${prodUnitCost}</strong>
               </div>
             </div>
+            ${renderCardPromoBandHtml(gridIdx, false)}
 
             <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
               <div>
@@ -1629,6 +1790,8 @@
           </article>
         `;
       }).join('');
+      startCardPromoBandTicker();
+      startCardMediaAutoSlide();
     }
 
     function renderCheckoutAndDrawer() {
@@ -1852,6 +2015,7 @@
           </button>
         `;
       }).join('');
+      startCardPromoBandTicker();
     }
 
     function selectQvSlide(idx) {
