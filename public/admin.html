@@ -696,12 +696,27 @@
 
       const periodRev = Math.round(periodOrderList.reduce((s, o) => s + (Number(o.grandTotal) || 0), 0) * 100) / 100;
       const periodOrders = periodOrderList.length;
-      const dailyRev = periodOrders > 0 ? (periodRev / range.days) : 0;
-      const dailyOrders = periodOrders > 0 ? Math.round((periodOrders / range.days) * 10) / 10 : 0;
-      const weeklyRev = dailyRev * 7;
-      const weeklyOrders = Math.round(dailyOrders * 7);
-      const estMonthRev = dailyRev * 30;
-      const estMonthOrders = Math.round(dailyOrders * 30);
+
+      // Always calculate monthly totals, monthly daily averages & end-of-month projection (matching Silabutik dashboard)
+      const nowRef = new Date();
+      const thisMonthRange = getPeriodDateRange('Bu Ay');
+      const monthOrderList = allActiveOrders.filter(o => {
+        const dt = new Date(o.createdAt || 0);
+        return dt >= thisMonthRange.start && dt <= thisMonthRange.end;
+      });
+      const monthRev = Math.round(monthOrderList.reduce((s, o) => s + (Number(o.grandTotal) || 0), 0) * 100) / 100;
+      const monthOrders = monthOrderList.length;
+      const daysElapsedInMonth = Math.max(1, nowRef.getDate());
+      const daysInThisMonth = new Date(nowRef.getFullYear(), nowRef.getMonth() + 1, 0).getDate();
+      const dailyRev = monthRev / daysElapsedInMonth;
+      const rawDailyOrders = monthOrders / daysElapsedInMonth;
+      const dailyOrders = monthOrders === 0 ? 0 : (rawDailyOrders >= 1 ? Math.round(rawDailyOrders) : (Math.round(rawDailyOrders * 10) / 10).toString().replace('.', ','));
+      const estMonthRev = dailyRev * daysInThisMonth;
+      const estMonthOrders = Math.round(rawDailyOrders * daysInThisMonth);
+
+      const periodRevLabel = currentPeriod === 'Bugün' ? 'Bugünkü Ciro' : (currentPeriod === 'Dün' ? 'Dünkü Ciro' : 'Dönem Cirosu');
+      const periodOrdLabel = currentPeriod === 'Bugün' ? 'Bugünkü Sipariş' : (currentPeriod === 'Dün' ? 'Dünkü Sipariş' : 'Dönem Siparişi');
+
       const avgBasket = periodOrders > 0 ? (periodRev / periodOrders) : 0;
       const totalItemsSold = periodOrderList.reduce((s, o) => s + ((o.items || []).length || 1), 0);
       const avgBoxItems = periodOrders > 0 ? (totalItemsSold / periodOrders).toFixed(1).replace('.', ',') : '0,0';
@@ -932,11 +947,20 @@
               <div class="grid grid-cols-12 gap-2 flex-1">
                 <div class="col-span-7 bg-[#ecfdf3] border border-[#d1fadf] rounded-md p-2.5 flex flex-col justify-center">
                   <div class="text-[15px] font-extrabold text-[#16a34a]">${formatTL(periodRev)}</div>
-                  <div class="text-[10.5px] font-medium text-slate-500 mt-0.5">Dönem Cirosu</div>
+                  <div class="text-[10.5px] font-medium text-slate-500 mt-0.5">${periodRevLabel}</div>
                 </div>
                 <div class="col-span-5 bg-[#ecfdf3] border border-[#d1fadf] rounded-md p-2.5 flex flex-col justify-center">
                   <div class="text-[15px] font-extrabold text-[#16a34a]">${periodOrders}</div>
-                  <div class="text-[10.5px] font-medium text-slate-500 mt-0.5">Kutu Siparişi</div>
+                  <div class="text-[10.5px] font-medium text-slate-500 mt-0.5">${periodOrdLabel}</div>
+                </div>
+
+                <div class="col-span-7 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
+                  <div class="text-[13px] font-bold text-slate-800">${formatTL(monthRev)}</div>
+                  <div class="text-[10px] font-medium text-slate-500">Bu Ayki Ciro</div>
+                </div>
+                <div class="col-span-5 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
+                  <div class="text-[13px] font-bold text-slate-800">${monthOrders}</div>
+                  <div class="text-[10px] font-medium text-slate-500">Bu Ayki Sipariş</div>
                 </div>
 
                 <div class="col-span-7 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
@@ -945,21 +969,12 @@
                 </div>
                 <div class="col-span-5 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
                   <div class="text-[13px] font-bold text-slate-800">${dailyOrders}</div>
-                  <div class="text-[10px] font-medium text-slate-500">Günlük Sipariş</div>
-                </div>
-
-                <div class="col-span-7 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
-                  <div class="text-[13px] font-bold text-slate-800">${formatTL(weeklyRev)}</div>
-                  <div class="text-[10px] font-medium text-slate-500">Haftalık Ortalama Ciro</div>
-                </div>
-                <div class="col-span-5 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
-                  <div class="text-[13px] font-bold text-slate-800">${weeklyOrders}</div>
-                  <div class="text-[10px] font-medium text-slate-500">Haftalık Sipariş</div>
+                  <div class="text-[10px] font-medium text-slate-500">Ortalama Sipariş</div>
                 </div>
 
                 <div class="col-span-7 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
                   <div class="text-[13px] font-bold text-slate-800">${formatTL(estMonthRev)}</div>
-                  <div class="text-[10px] font-medium text-slate-500">30 Gün Projeksiyon</div>
+                  <div class="text-[10px] font-medium text-slate-500">Ay Sonu Tahmini Ciro</div>
                 </div>
                 <div class="col-span-5 bg-[#f8fafc] border border-slate-100 rounded-md p-2.5 flex flex-col justify-center">
                   <div class="text-[13px] font-bold text-slate-800">${estMonthOrders}</div>
