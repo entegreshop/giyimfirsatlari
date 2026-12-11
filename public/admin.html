@@ -78,14 +78,86 @@
     }
     .circle-action-ping { animation: circlePingSlow 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
     .circle-action-breath { animation: circlePulseBreath 2.4s ease-in-out infinite; }
+    @page {
+      size: A5 portrait;
+      margin: 5mm;
+    }
     @media print {
-      body * { visibility: hidden; }
-      #printSlipModal, #printSlipModal * { visibility: visible; }
-      #printSlipModal { position: static !important; inset: auto !important; background: white !important; padding: 0 !important; display: block !important; overflow: visible !important; }
-      #printSlipModal > div { max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
-      .slip-page-break { page-break-after: always; break-after: page; margin-bottom: 0 !important; }
-      .slip-page-break:last-child { page-break-after: auto; break-after: auto; }
-      .no-print { display: none !important; }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#printSlipModal) {
+        display: none !important;
+      }
+      #printSlipModal {
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      #printSlipModal > div {
+        max-width: none !important;
+        width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printSlipBody {
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #printSlipBody > * + * {
+        margin-top: 0 !important;
+      }
+      .slip-page-break {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 192mm !important;
+        max-height: 198mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+      }
+      .slip-page-break > div {
+        width: 100% !important;
+        min-height: 192mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        box-sizing: border-box !important;
+      }
+      .slip-page-break:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      .no-print {
+        display: none !important;
+      }
     }
   </style>
 </head>
