@@ -508,7 +508,26 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
         qty: '1.00'
       }));
 
-  const bottomBarcodeSvg = `<svg width="210" height="34" viewBox="0 0 210 34" style="display:block;margin:0 auto;"><rect x="6" y="2" width="3" height="28" fill="#000"/><rect x="12" y="2" width="1.5" height="28" fill="#000"/><rect x="16" y="2" width="4" height="28" fill="#000"/><rect x="24" y="2" width="2" height="28" fill="#000"/><rect x="29" y="2" width="1.5" height="28" fill="#000"/><rect x="34" y="2" width="4" height="28" fill="#000"/><rect x="42" y="2" width="2" height="28" fill="#000"/><rect x="48" y="2" width="3" height="28" fill="#000"/><rect x="55" y="2" width="1.5" height="28" fill="#000"/><rect x="60" y="2" width="4" height="28" fill="#000"/><rect x="68" y="2" width="2" height="28" fill="#000"/><rect x="74" y="2" width="3" height="28" fill="#000"/><rect x="81" y="2" width="1.5" height="28" fill="#000"/><rect x="86" y="2" width="4" height="28" fill="#000"/><rect x="94" y="2" width="2" height="28" fill="#000"/><rect x="100" y="2" width="3" height="28" fill="#000"/><rect x="108" y="2" width="1.5" height="28" fill="#000"/><rect x="113" y="2" width="4" height="28" fill="#000"/><rect x="121" y="2" width="2" height="28" fill="#000"/><rect x="127" y="2" width="3" height="28" fill="#000"/><rect x="134" y="2" width="1.5" height="28" fill="#000"/><rect x="139" y="2" width="4" height="28" fill="#000"/><rect x="147" y="2" width="2" height="28" fill="#000"/><rect x="153" y="2" width="3" height="28" fill="#000"/><rect x="160" y="2" width="1.5" height="28" fill="#000"/><rect x="165" y="2" width="4" height="28" fill="#000"/><rect x="173" y="2" width="2" height="28" fill="#000"/><rect x="179" y="2" width="3" height="28" fill="#000"/><rect x="186" y="2" width="1.5" height="28" fill="#000"/><rect x="191" y="2" width="4" height="28" fill="#000"/><rect x="199" y="2" width="2.5" height="28" fill="#000"/></svg>`;
+  const activeCarriers = (s.shippingSettings && Array.isArray(s.shippingSettings.carriers))
+    ? s.shippingSettings.carriers
+        .filter(c => c && c.general && c.general.active && String(c.general.name || '').trim())
+        .sort((a, b) => (Number(a.general.sortOrder) || 999) - (Number(b.general.sortOrder) || 999))
+    : [];
+  const activeCarrierObj = activeCarriers[0] || null;
+  const carrierLabel = (ord && (ord.carrierName || ord.cargoCompany || ord.shippingCompany))
+    || (activeCarrierObj && activeCarrierObj.general && activeCarrierObj.general.name)
+    || 'Şeffaf Kargo';
+  const payShortLabel = {
+    cod_cash: 'Kapıda Nakit Ödeme',
+    cod_card: 'Kapıda Kredi Kartı İle Ödeme',
+    online_card: 'Online Kredi Kartı İle Ödendi'
+  };
+  const payMethodText = ord ? (payShortLabel[ord.paymentMethod] || 'Kapıda Nakit Ödeme') : 'Kapıda Nakit Ödeme';
+  const grandTotalVal = ord ? formatTL(ord.grandTotal) : '1.149,00 TL';
+  const shippingFeeVal = ord ? (Number(ord.shippingFee) || 0) : 150;
+
+  const bottomBarcodeSvg = `<svg width="268" height="56" viewBox="0 0 210 44" style="display:block;margin:0 auto;"><rect x="6" y="2" width="3" height="40" fill="#000"/><rect x="12" y="2" width="1.5" height="40" fill="#000"/><rect x="16" y="2" width="4" height="40" fill="#000"/><rect x="24" y="2" width="2" height="40" fill="#000"/><rect x="29" y="2" width="1.5" height="40" fill="#000"/><rect x="34" y="2" width="4" height="40" fill="#000"/><rect x="42" y="2" width="2" height="40" fill="#000"/><rect x="48" y="2" width="3" height="40" fill="#000"/><rect x="55" y="2" width="1.5" height="40" fill="#000"/><rect x="60" y="2" width="4" height="40" fill="#000"/><rect x="68" y="2" width="2" height="40" fill="#000"/><rect x="74" y="2" width="3" height="40" fill="#000"/><rect x="81" y="2" width="1.5" height="40" fill="#000"/><rect x="86" y="2" width="4" height="40" fill="#000"/><rect x="94" y="2" width="2" height="40" fill="#000"/><rect x="100" y="2" width="3" height="40" fill="#000"/><rect x="108" y="2" width="1.5" height="40" fill="#000"/><rect x="113" y="2" width="4" height="40" fill="#000"/><rect x="121" y="2" width="2" height="40" fill="#000"/><rect x="127" y="2" width="3" height="40" fill="#000"/><rect x="134" y="2" width="1.5" height="40" fill="#000"/><rect x="139" y="2" width="4" height="40" fill="#000"/><rect x="147" y="2" width="2" height="40" fill="#000"/><rect x="153" y="2" width="3" height="40" fill="#000"/><rect x="160" y="2" width="1.5" height="40" fill="#000"/><rect x="165" y="2" width="4" height="40" fill="#000"/><rect x="173" y="2" width="2" height="40" fill="#000"/><rect x="179" y="2" width="3" height="40" fill="#000"/><rect x="186" y="2" width="1.5" height="40" fill="#000"/><rect x="191" y="2" width="4" height="40" fill="#000"/><rect x="199" y="2" width="2.5" height="40" fill="#000"/></svg>`;
+  const truckSvg = `<svg width="46" height="30" viewBox="0 0 64 40" fill="#000" style="display:block;margin:0 auto;"><rect x="4" y="6" width="34" height="22" rx="2"/><path d="M38 13h12l8 8v7H38V13z"/><circle cx="16" cy="31" r="5" fill="#000"/><circle cx="16" cy="31" r="2" fill="#fff"/><circle cx="48" cy="31" r="5" fill="#000"/><circle cx="48" cy="31" r="2" fill="#fff"/></svg>`;
 
   const metaPairs = [];
   if (f.orderNo) metaPairs.push(`<span><strong>Sipariş No:</strong> ${esc(orderIdText)}</span>`);
@@ -516,8 +535,6 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
   if (f.invoiceDate) metaPairs.push(`<span><strong>Fatura Tarihi:</strong> ${esc(dateStr)}</span>`);
   if (f.invoiceTime) metaPairs.push(`<span><strong>Fatura Saati:</strong> ${esc(timeStr)}</span>`);
   if (f.dispatchDate) metaPairs.push(`<span><strong>Sevk Tarihi:</strong> ${esc(dateStr)}</span>`);
-  if (f.carrierName) metaPairs.push(`<span><strong>Kargo:</strong> Şeffaf Kargo</span>`);
-  if (f.paymentMethod) metaPairs.push(`<span><strong>Ödeme:</strong> ${esc(ord ? (payLabel[ord.paymentMethod] || ord.paymentMethod) : 'Kapıda Nakit')}</span>`);
 
   const extraInvoiceRows = [];
   if (f.memberName) extraInvoiceRows.push(`<div><strong>Üye Adı - Soyadı:</strong> ${esc(deliveryName)}</div>`);
@@ -528,81 +545,101 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
   if (f.orderNote) extraInvoiceRows.push(`<div><strong>Sipariş Notu:</strong> Şeffaf kargo paketi ile kontrol edilerek teslim edilecektir.</div>`);
 
   return `
-    <div style="background:#ffffff;color:#0f172a;padding:${isPreviewMode ? '12px 18px 18px' : '16px 20px'};font-family:'Inter',Arial,sans-serif;${slip.sampleBgUrl ? `background-image:url(${esc(slip.sampleBgUrl)});background-size:cover;` : ''}">
-      ${f.logo ? `
-        <div style="display:flex;justify-content:center;margin-bottom:8px;">
-          <div style="border:1px solid #f1f5f9;padding:8px 28px;min-width:190px;text-align:center;">
+    <div style="background:#ffffff;color:#000000;padding:${isPreviewMode ? '10px 14px 14px' : '6px 10px 8px'};font-family:'Inter',Arial,sans-serif;display:flex;flex-direction:column;justify-content:space-between;min-height:${isPreviewMode ? 'auto' : '190mm'};box-sizing:border-box;${slip.sampleBgUrl ? `background-image:url(${esc(slip.sampleBgUrl)});background-size:cover;` : ''}">
+      <div style="display:flex;flex-direction:column;gap:6px;flex:1;">
+        ${f.logo ? `
+          <div style="text-align:center;padding:2px 0 4px;">
             ${logoUrl
-              ? `<img src="${esc(logoUrl)}" alt="${esc(brand)}" style="max-height:36px;margin:0 auto;object-fit:contain;" />`
-              : `<span style="font-size:21px;font-weight:800;letter-spacing:-0.5px;color:#334155;">${esc(brand)}</span>`
+              ? `<img src="${esc(logoUrl)}" alt="${esc(brand)}" style="max-height:46px;max-width:240px;margin:0 auto;object-fit:contain;" />`
+              : `<div style="font-size:28px;font-weight:700;letter-spacing:2px;color:#000000;text-transform:uppercase;">${esc(brand)}</div>`
             }
           </div>
+        ` : ''}
+
+        <!-- BOX 1: ALICI BİLGİLERİ -->
+        <div style="border:1.8px solid #000000;">
+          ${f.deliveryTitle ? `
+            <div style="border-bottom:1.8px solid #000000;padding:7px 10px;text-align:center;font-size:18px;font-weight:800;color:#000000;text-transform:uppercase;">
+              ${esc(deliveryName)}
+            </div>
+          ` : ''}
+
+          ${f.customerPhone ? `
+            <div style="border-bottom:1.8px solid #000000;padding:6px 10px;text-align:center;font-size:17px;font-weight:800;color:#000000;letter-spacing:0.4px;">
+              ${esc(phoneText)}
+            </div>
+          ` : ''}
+
+          ${f.deliveryAddress ? `
+            <div style="padding:12px 14px;text-align:center;font-size:14px;font-weight:700;line-height:1.45;color:#000000;">
+              <div>${esc(addressText)}${f.postalCode ? ' — PK: 34000' : ''}</div>
+              <div style="margin-top:3px;">${esc(cityDistrict)}</div>
+            </div>
+          ` : ''}
+
+          ${metaPairs.length > 0 ? `
+            <div style="border-top:1.5px solid #000000;padding:5px 10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:10.5px;color:#000000;background:#f8fafc;">
+              ${metaPairs.join('')}
+            </div>
+          ` : ''}
+
+          ${extraInvoiceRows.length > 0 ? `
+            <div style="border-top:1.5px solid #000000;padding:6px 10px;font-size:10.5px;line-height:1.45;color:#000000;">
+              ${extraInvoiceRows.join('')}
+            </div>
+          ` : ''}
         </div>
-      ` : ''}
 
-      <div style="border:2px solid #000000;">
-        ${f.deliveryTitle ? `
-          <div style="border-bottom:2px solid #000000;padding:7px 10px;text-align:center;font-size:16px;font-weight:800;color:#000000;">
-            ${esc(deliveryName)}
-          </div>
-        ` : ''}
-
-        ${f.customerPhone ? `
-          <div style="border-bottom:2px solid #000000;padding:6px 10px;text-align:center;font-size:15px;font-weight:800;color:#000000;letter-spacing:0.3px;">
-            ${esc(phoneText)}
-          </div>
-        ` : ''}
-
-        ${f.deliveryAddress ? `
-          <div style="border-bottom:2px solid #000000;padding:14px 12px;text-align:center;font-size:14.5px;font-weight:700;line-height:1.4;color:#000000;">
-            <div>${esc(addressText)}${f.postalCode ? ' — PK: 34000' : ''}</div>
-            <div style="margin-top:2px;">${esc(cityDistrict)}</div>
-          </div>
-        ` : ''}
-
-        ${metaPairs.length > 0 ? `
-          <div style="border-bottom:1.5px solid #000000;padding:6px 10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:10.5px;color:#000000;background:#f8fafc;">
-            ${metaPairs.join('')}
-          </div>
-        ` : ''}
-
-        ${extraInvoiceRows.length > 0 ? `
-          <div style="border-bottom:1.5px solid #000000;padding:7px 10px;font-size:10.5px;line-height:1.45;color:#000000;">
-            ${extraInvoiceRows.join('')}
-          </div>
-        ` : ''}
-
-        ${f.codAmount ? `
-          <div style="border-bottom:1.5px solid #000000;padding:6px 10px;text-align:center;font-size:12px;font-weight:800;color:#000000;background:#f8fafc;">
-            ${esc(payText)}
-          </div>
-        ` : ''}
-
+        <!-- BOX 2: ÜRÜNLER (BÜYÜK GÖRSELLİ) -->
         ${f.productList ? `
-          <div style="padding:8px 10px;">
-            <table style="width:100%;border-collapse:collapse;font-size:10px;color:#000000;">
+          <div style="border:1.8px solid #000000;padding:8px 10px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+            <table style="width:100%;border-collapse:collapse;font-size:12px;color:#000000;">
               <tbody>
                 ${items.map(it => `
-                  <tr>
-                    ${f.productImage ? `<td style="padding:3.5px 4px;width:44px;color:#111827;">${it.img ? `<img src="${esc(it.img)}" style="width:24px;height:28px;object-fit:cover;border-radius:2px;border:1px solid #cbd5e1;" />` : 'Görsel'}</td>` : ''}
-                    ${f.productCode ? `<td style="padding:3.5px 6px;font-family:monospace;white-space:nowrap;width:82px;color:#111827;">${esc(it.code)}</td>` : ''}
-                    <td style="padding:3.5px 6px;color:#111827;">${esc(it.name)}</td>
-                    ${f.warehouseCode ? `<td style="padding:3.5px 4px;font-family:monospace;color:#475569;white-space:nowrap;">${esc(it.warehouse)}</td>` : ''}
-                    <td style="padding:3.5px 4px;text-align:right;font-weight:800;white-space:nowrap;width:36px;color:#000000;">${esc(it.qty)}</td>
+                  <tr style="border-bottom:1px solid #e5e7eb;">
+                    ${f.productImage ? `<td style="padding:6px 6px 6px 2px;width:68px;vertical-align:middle;">${it.img ? `<img src="${esc(it.img)}" style="width:58px;height:76px;object-fit:cover;border-radius:3px;border:1px solid #cbd5e1;display:block;" />` : `<div style="width:58px;height:76px;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:9px;color:#64748b;">Görsel</div>`}</td>` : ''}
+                    ${f.productCode ? `<td style="padding:6px 6px;font-family:monospace;font-size:10.5px;white-space:nowrap;width:78px;color:#111827;vertical-align:middle;">${esc(it.code)}</td>` : ''}
+                    <td style="padding:6px 6px;color:#000000;font-weight:600;line-height:1.35;vertical-align:middle;">${esc(it.name)}</td>
+                    ${f.warehouseCode ? `<td style="padding:6px 4px;font-family:monospace;font-size:10px;color:#475569;white-space:nowrap;vertical-align:middle;">${esc(it.warehouse)}</td>` : ''}
+                    <td style="padding:6px 4px;text-align:right;font-weight:800;font-size:13px;white-space:nowrap;width:28px;color:#000000;vertical-align:middle;">${esc(String(parseInt(it.qty, 10) || 1))}</td>
                   </tr>
                 `).join('')}
+                ${shippingFeeVal > 0 ? `
+                  <tr>
+                    ${f.productImage ? `<td style="padding:8px 6px 4px 2px;width:68px;vertical-align:middle;">${truckSvg}</td>` : ''}
+                    ${f.productCode ? `<td style="padding:8px 6px 4px;font-family:monospace;font-size:10.5px;white-space:nowrap;color:#111827;vertical-align:middle;">HZMBDL</td>` : ''}
+                    <td style="padding:8px 6px 4px;color:#000000;font-weight:600;vertical-align:middle;">Kargo ve Hizmet Bedeli</td>
+                    ${f.warehouseCode ? `<td style="padding:8px 4px 4px;"></td>` : ''}
+                    <td style="padding:8px 4px 4px;text-align:right;font-weight:800;font-size:13px;white-space:nowrap;color:#000000;vertical-align:middle;">1</td>
+                  </tr>
+                ` : ''}
               </tbody>
             </table>
           </div>
         ` : ''}
+
+        <!-- BOX 3: ÖDEME YÖNTEMİ & KARGO FİRMASI -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="border:1.8px solid #000000;padding:7px 10px;font-size:12.5px;font-weight:700;color:#000000;text-align:left;">
+            ${esc(payMethodText)}
+          </div>
+          <div style="border:1.8px solid #000000;padding:7px 10px;font-size:12.5px;font-weight:700;color:#000000;text-align:center;">
+            ${esc(carrierLabel)}
+          </div>
+        </div>
+
+        <!-- BOX 4: GENEL TOPLAM -->
+        <div style="border:1.8px solid #000000;padding:7px 12px;display:flex;align-items:center;justify-content:space-between;font-size:15.5px;font-weight:800;color:#000000;">
+          <span>Genel Toplam:</span>
+          <span>${esc(grandTotalVal)}</span>
+        </div>
       </div>
 
+      <!-- ALT BARKOD -->
       ${f.productBarcode ? `
-        <div style="margin-top:8px;display:flex;justify-content:center;">
-          <div style="border:1.5px solid #000000;padding:6px 18px;text-align:center;">
-            ${bottomBarcodeSvg}
-            <div style="font-family:monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;margin-top:2px;color:#000000;">${esc(orderIdText)}</div>
-          </div>
+        <div style="margin-top:10px;text-align:center;padding-bottom:2px;">
+          <div style="font-size:11.5px;font-weight:800;color:#000000;margin-bottom:3px;">Kargo Kodu: ${esc(orderIdText)}</div>
+          ${bottomBarcodeSvg}
         </div>
       ` : ''}
     </div>
