@@ -341,101 +341,363 @@ function buildStorefrontInjections(siteSettings) {
   };
 }
 
-const NOVA_BASE_URL = 'https://webpostman.interlineexpress.com/restapi/client';
+const NOVA_BASE_URL = 'https://webpostman.novakargo.com/restapi/client';
+const NOVA_TRACKING_BASE_URL = 'https://webpostman.novakargo.com/tracking';
+const NOVA_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-function getKargoNovaCarrier(data) {
-  const carriers = data?.siteSettings?.shippingSettings?.carriers || [];
-  return (
-    carriers.find(c => String(c.key || '').toLowerCase() === 'kargonova') ||
-    carriers.find(c => /kargonova|nova\s*kargo/i.test(String(c.general?.name || ''))) ||
-    null
-  );
+const NOVA_STATUS_LABELS = {
+  '00': 'Kabul Bekliyor',
+  '01': 'Kabul Edildi',
+  '10': 'Teslim Edildi',
+  '20': 'İade - İade Süreci Başlatıldı',
+  '21': 'İade - Göndericiye İade Edildi',
+  '22': 'İade - Kurye İade Sürecini Başlattı',
+  '23': 'İade - İade Çıkış Şubesine Ulaştı',
+  '24': 'İade - Şubeden İade Süreci Başlatıldı',
+  '30': 'Teslim Edilemedi - Tekrar Dağıtım Planlamasında',
+  '40': 'Transfer Sürecinde',
+  '41': 'Teslimat Şubesinde',
+  '42': 'Kurye Dağıtımda',
+  '50': 'Teslim Edilemedi',
+  '60': 'Teslim Edilemedi - Teslimat Şubesinde'
+};
+
+function classifyNovaStatus(statuNo, durum, sonuc) {
+  const code = String(statuNo ?? '').trim().padStart(2, '0');
+  const durumStr = String(durum ?? '').trim();
+  const sonucUpper = String(sonuc ?? '').toLocaleUpperCase('tr-TR');
+  if (code === '10' || durumStr === '1' || sonucUpper === 'TESLİM' || sonucUpper === 'TESLIM') {
+    return { status: 'delivered', phase: 'teslim', label: NOVA_STATUS_LABELS[code] || 'Teslim Edildi', statusCode: code || '10' };
+  }
+  if (['20', '21', '22', '23', '24'].includes(code) || durumStr === '2' || sonucUpper.includes('İADE') || sonucUpper.includes('IADE')) {
+    return { status: 'cancelled', phase: 'iade', label: NOVA_STATUS_LABELS[code] || 'İade Sürecinde', statusCode: code || '20' };
+  }
+  if (['30', '50', '60'].includes(code) || ['3', '5', '6'].includes(durumStr) || sonucUpper.includes('EDİLEMEDİ') || sonucUpper.includes('EDILEMEDI')) {
+    return { status: 'shipped', phase: 'sorunlu', label: NOVA_STATUS_LABELS[code] || 'Sorunlu / Teslim Edilemedi', statusCode: code || '50' };
+  }
+  if (code === '42') {
+    return { status: 'shipped', phase: 'dagitimda', label: 'Kurye Dağıtımda', statusCode: '42' };
+  }
+  return { status: 'shipped', phase: 'kargoda', label: NOVA_STATUS_LABELS[code] || (sonuc ? String(sonuc) : 'Kargoda'), statusCode: code || '00' };
+}
+
+function getNovaTrackingUrl(barcode) {
+  return `${NOVA_TRACKING_BASE_URL}?har_kod=${encodeURIComponent(String(barcode || '').trim())}`;
+}
+
+function resolveNovaCarrierConfig(data) {
+  const carriers = Array.isArray(data?.siteSettings?.shippingSettings?.carriers) ? data.siteSettings.shippingSettings.carriers : [];
+  // Priority 1: Explicit "kargonova" carrier with credentials
+  let carrier = carriers.find(c => String(c?.key || '').toLowerCase() === 'kargonova' && String(c?.api?.apiAuthorization || '').trim() && String(c?.api?.apiFrom || '').trim());
+  // Priority 2: Any carrier whose name mentions "nova" with credentials
+  if (!carrier) {
+    carrier = carriers.find(c => String(c?.general?.name || '').toLowerCase().includes('nova') && String(c?.api?.apiAuthorization || '').trim() && String(c?.api?.apiFrom || '').trim());
+  }
+  // Priority 3: "kargoist" (7 Nolu Kargo Firması - Nova Kargo IST branch) with credentials
+  if (!carrier) {
+    carrier = carriers.find(c => (String(c?.key || '').toLowerCase() === 'kargoist' || String(c?.general?.name || '').toLowerCase().includes('kargoist') || c?.id === 'carrier_kargoist') && String(c?.api?.apiAuthorization || '').trim() && String(c?.api?.apiFrom || '').trim());
+  }
+  // Priority 4: Any active carrier whose apiFrom contains novakargo
+  if (!carrier) {
+    carrier = carriers.find(c => String(c?.api?.apiFrom || '').toLowerCase().includes('novakargo') && String(c?.api?.apiAuthorization || '').trim());
+  }
+  // Priority 5: Fallback kargonova entry for clearer error
+  if (!carrier) {
+    carrier = carriers.find(c => String(c?.key || '').toLowerCase() === 'kargonova') || null;
+  }
+  if (!carrier) return null;
+  const api = carrier.api || {};
+  const general = carrier.general || {};
+  return {
+    carrier,
+    apiAuthorization: String(api.apiAuthorization || '').trim(),
+    apiFrom: String(api.apiFrom || '').trim(),
+    branchCode: String(api.branchName || '').trim(),
+    carrierKey: String(carrier.key || 'kargonova'),
+    carrierName: String(general.name || 'KargoNOVA'),
+    autoGenerateBarcode: Boolean(api.autoGenerateBarcode),
+    active: Boolean(general.active || api.apiActive || (api.apiAuthorization && api.apiFrom))
+  };
+}
+
+function buildNovaHeaders(cfg, includeFormContentType = false) {
+  const headers = {
+    Authorization: cfg.apiAuthorization,
+    From: cfg.apiFrom,
+    'User-Agent': NOVA_USER_AGENT,
+    Accept: 'application/json'
+  };
+  if (includeFormContentType) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  return headers;
+}
+
+function formatNovaDecimal2(val, fallback = '1.00') {
+  if (val === undefined || val === null || val === '') return fallback;
+  const num = Number(String(val).replace(',', '.'));
+  if (!Number.isFinite(num) || num <= 0) return fallback;
+  return num.toFixed(2);
+}
+
+function extractNovaError(result, httpStatus) {
+  if (!result) return `Nova Kargo HTTP ${httpStatus} hatası`;
+  if (typeof result === 'string') return result;
+  const codePrefix = result.code ? `[Kod ${result.code}] ` : '';
+  if (Array.isArray(result.result) && result.result.length > 0) return `${codePrefix}${result.result.join(' | ')}`;
+  if (result.message && typeof result.message === 'string') return `${codePrefix}${result.message}`;
+  if (typeof result.result === 'string' && result.result.trim()) return `${codePrefix}${result.result}`;
+  return `${codePrefix}Bilinmeyen Nova Kargo API Hatası (HTTP ${httpStatus})`;
 }
 
 async function createNovaConsignment(order, data) {
-  const carrier = getKargoNovaCarrier(data);
-  const config = carrier?.api || {};
-  const general = carrier?.general || {};
-  if (!carrier || !general.active || !config.apiActive) {
-    return { success: false, error: 'KargoNOVA entegrasyonu aktif değil. ARAÇLAR → Kargo ve Teslimat bölümünden aktif ediniz.' };
+  const cfg = resolveNovaCarrierConfig(data);
+  if (!cfg) {
+    return { success: false, error: 'KargoNOVA ayarı bulunamadı. Araçlar > Kargo ve Teslimat ekranından API bilgilerini kaydedin.' };
   }
-  if (!config.apiAuthorization || !config.apiFrom) {
-    return { success: false, error: 'KargoNOVA API ayarları eksik (API Yetki Anahtarı veya Gönderici E-Posta/From).' };
+  if (!cfg.apiAuthorization || !cfg.apiFrom) {
+    return { success: false, error: 'Nova Kargo API ayarları eksik (API Yetki Anahtarı veya Gönderici E-Posta/From boş).' };
+  }
+  const branchCode = cfg.branchCode;
+  if (!branchCode) {
+    return { success: false, error: 'Nova Kargo Şube Kodu (branch_code) eksik. Örn: IST.' };
   }
 
   const toTrUpper = (s) => String(s || '').toLocaleUpperCase('tr-TR').trim();
   const isCodCash = order.paymentMethod === 'cod_cash';
   const isCodCard = order.paymentMethod === 'cod_card';
+  const orderNum = String(order.id || '').replace(/^#/, '');
+  const brandName = (data?.siteSettings?.brandName || 'GİYİM FIRSATLARI').trim();
+  const itemsSummary = Array.isArray(order.items) && order.items.length > 0
+    ? order.items.map(it => `${it.title || 'Ürün'} (${it.color || ''}/${it.size || ''})`).join(', ').slice(0, 180)
+    : `Sipariş #${orderNum}`;
 
   const formData = new URLSearchParams();
   formData.append('customer', String(order.customerName || 'Müşteri').trim());
   formData.append('province_name', toTrUpper(order.city || 'İSTANBUL'));
   formData.append('county_name', toTrUpper(order.district || 'MERKEZ'));
   formData.append('address', String(order.address || 'Adres belirtilmemiş').trim());
-  if (order.customerPhone) formData.append('telephone', String(order.customerPhone).trim());
-  if (config.branchName) formData.append('branch_code', String(config.branchName).trim());
+  formData.append('telephone', String(order.customerPhone || '').replace(/\s+/g, '').trim());
+  formData.append('branch_code', branchCode);
   formData.append('quantity', '1');
   formData.append('consignment_type_id', '2'); // 2: Paket
   formData.append('amount_type_id', isCodCard ? '6' : '3'); // 3: Nakit / Peşin, 6: Kapıda Kredi Kartı
-  if (isCodCash || isCodCard) {
-    formData.append('amount', (Number(order.grandTotal) || 0).toFixed(2));
-  }
   formData.append('distribution_type_id', '1'); // 1: Ertesi Gün Teslimat
-  formData.append('order_number', String(order.id || '').replace(/^#/, ''));
-  formData.append('weight', '1');
+  if (isCodCash || isCodCard) {
+    formData.append('amount', formatNovaDecimal2(order.grandTotal, '0.00'));
+  }
+  formData.append('currency_name', 'TL');
+  formData.append('order_number', orderNum);
+  formData.append('output_number', orderNum);
+  formData.append('seller', brandName);
+  formData.append('summary', itemsSummary);
+  formData.append('weight', '1.00');
+  formData.append('total_weight', '1.00');
+  formData.append('total_bulk', '1.00');
 
   try {
     const response = await fetch(`${NOVA_BASE_URL}/consignment/add`, {
       method: 'POST',
-      headers: {
-        'Authorization': String(config.apiAuthorization).trim(),
-        'From': String(config.apiFrom).trim(),
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: formData.toString()
+      headers: buildNovaHeaders(cfg, true),
+      body: formData.toString(),
+      signal: AbortSignal.timeout(15000)
     });
-    const result = await response.json();
-    if (result && (result.error === false || result.error === 'false')) {
-      return { success: true, barcode: String(result.barcode || ''), record_id: result.record_id || '' };
+    const rawText = await response.text();
+    let result = null;
+    try { result = JSON.parse(rawText); } catch {
+      return { success: false, error: `Nova Kargo geçersiz yanıt döndü (HTTP ${response.status}): ${rawText.slice(0, 200)}` };
     }
-    let errorMessage = (result && result.message) || 'Bilinmeyen KargoNOVA API Hatası';
-    if (result && Array.isArray(result.result)) errorMessage = result.result.join(' | ');
-    else if (result && typeof result.result === 'string' && result.error !== 'false') errorMessage = result.result;
-    return { success: false, error: errorMessage };
+    const isSuccess = (result?.error === false || result?.error === 'false' || result?.code === '200') && (response.status === 200 || response.status === 201);
+    if (isSuccess) {
+      const barcode = String(result?.barcode || result?.data?.barcode || '');
+      const recordId = result?.record_id ?? result?.data?.record_id ?? '';
+      return { success: true, barcode, record_id: recordId, tracking_url: barcode ? getNovaTrackingUrl(barcode) : '', carrierName: cfg.carrierName };
+    }
+    return { success: false, error: extractNovaError(result, response.status), code: result?.code };
   } catch (err) {
-    console.error('[KargoNOVA] API Error:', err.message);
-    return { success: false, error: err.message || 'Bağlantı hatası' };
+    console.error('[Nova Cargo] API Error:', err.message);
+    return { success: false, error: err.message || 'Nova Kargo bağlantı hatası' };
   }
 }
 
-async function getNovaBarcodePdf(barcode, data) {
-  const carrier = getKargoNovaCarrier(data);
-  const config = carrier?.api || {};
-  const general = carrier?.general || {};
-  if (!carrier || !general.active || !config.apiActive || !config.apiAuthorization || !config.apiFrom) {
-    return { success: false, error: 'KargoNOVA API ayarları aktif veya tam değil.' };
+async function getNovaBarcodePdf(barcode, data, ext = 'pdf') {
+  const cfg = resolveNovaCarrierConfig(data);
+  if (!cfg || !cfg.apiAuthorization || !cfg.apiFrom) {
+    return { success: false, error: 'Nova Kargo API ayarları eksik.' };
   }
   try {
     const url = new URL(`${NOVA_BASE_URL}/consignment/get_barcode`);
     url.searchParams.append('barcode', String(barcode).trim());
-    url.searchParams.append('ext', 'pdf');
-    url.searchParams.append('code', 'base64encode');
+    url.searchParams.append('ext', ext);
     const response = await fetch(url.toString(), {
       method: 'GET',
-      headers: {
-        'Authorization': String(config.apiAuthorization).trim(),
-        'From': String(config.apiFrom).trim()
-      }
+      headers: buildNovaHeaders(cfg, false),
+      signal: AbortSignal.timeout(15000)
     });
     const result = await response.json();
-    if (result && (result.error === false || result.error === 'false') && Array.isArray(result.return) && result.return.length > 0) {
-      return { success: true, base64: result.return[0].barcode };
+    if (result?.return && Array.isArray(result.return) && result.return.length > 0) {
+      const first = result.return[0];
+      if (first && (first.error === false || first.error === 'false') && first.barcode) {
+        return { success: true, base64: first.barcode, ext: result.ext || ext };
+      }
     }
-    return { success: false, error: (result && result.message) || 'KargoNOVA barkod PDF bulunamadı.' };
+    return { success: false, error: extractNovaError(result, response.status) };
   } catch (err) {
     return { success: false, error: err.message || 'Barkod alma hatası' };
   }
 }
+
+async function getNovaMovements(barcode, data) {
+  const cfg = resolveNovaCarrierConfig(data);
+  if (!cfg || !cfg.apiAuthorization || !cfg.apiFrom) return { success: false, error: 'Nova Kargo API ayarları eksik.' };
+  try {
+    const response = await fetch(`${NOVA_BASE_URL}/movements/${encodeURIComponent(String(barcode).trim())}`, {
+      method: 'GET',
+      headers: buildNovaHeaders(cfg, false),
+      signal: AbortSignal.timeout(15000)
+    });
+    const result = await response.json();
+    if (result && (result.error === false || result.error === 'false')) {
+      const statuNo = String(result.statu_no || '');
+      return { success: true, status_code: statuNo, status_label: NOVA_STATUS_LABELS[statuNo] || result.durum || 'Bilinmiyor', tracking_url: result.url || getNovaTrackingUrl(barcode), data: result };
+    }
+    return { success: false, error: extractNovaError(result, response.status) };
+  } catch (err) {
+    return { success: false, error: err.message || 'Hareket sorgulama hatası' };
+  }
+}
+
+async function deleteNovaConsignment(barcode, data) {
+  const cfg = resolveNovaCarrierConfig(data);
+  if (!cfg || !cfg.apiAuthorization || !cfg.apiFrom) return { success: false, error: 'Nova Kargo API ayarları eksik.' };
+  try {
+    const response = await fetch(`${NOVA_BASE_URL}/consignment/delete/${encodeURIComponent(String(barcode).trim())}`, {
+      method: 'DELETE',
+      headers: buildNovaHeaders(cfg, false),
+      signal: AbortSignal.timeout(15000)
+    });
+    const result = await response.json();
+    if (result && (result.error === false || result.error === 'false')) {
+      return { success: true, message: result.message || 'Kayıt silindi' };
+    }
+    return { success: false, error: extractNovaError(result, response.status) };
+  } catch (err) {
+    return { success: false, error: err.message || 'Gönderi silme hatası' };
+  }
+}
+
+async function trackNovaBulk(barcodes, data) {
+  const cfg = resolveNovaCarrierConfig(data);
+  if (!cfg || !cfg.apiAuthorization || !cfg.apiFrom) return { success: false, error: 'Nova Kargo API ayarları eksik.', data: [] };
+  const cleanBarcodes = barcodes.map(b => String(b || '').trim()).filter(Boolean);
+  if (!cleanBarcodes.length) return { success: true, data: [] };
+  try {
+    const fd = new URLSearchParams();
+    fd.append('gonderino', cleanBarcodes.join(','));
+    fd.append('durums', '-1');
+    const response = await fetch(`${NOVA_BASE_URL}/tracking`, {
+      method: 'POST',
+      headers: buildNovaHeaders(cfg, true),
+      body: fd.toString(),
+      signal: AbortSignal.timeout(20000)
+    });
+    const result = await response.json().catch(() => null);
+    if (result && result.error === false && Array.isArray(result.data)) return { success: true, data: result.data };
+    const fdAlt = new URLSearchParams();
+    fdAlt.append('barkod', cleanBarcodes.join(','));
+    fdAlt.append('durums', '-1');
+    const resAlt = await fetch(`${NOVA_BASE_URL}/tracking`, {
+      method: 'POST',
+      headers: buildNovaHeaders(cfg, true),
+      body: fdAlt.toString(),
+      signal: AbortSignal.timeout(20000)
+    });
+    const altResult = await resAlt.json().catch(() => null);
+    if (altResult && altResult.error === false && Array.isArray(altResult.data)) return { success: true, data: altResult.data };
+    return { success: false, error: extractNovaError(result, response.status), data: [] };
+  } catch (err) {
+    return { success: false, error: err.message || 'Toplu kargo hareket sorgulama hatası', data: [] };
+  }
+}
+
+async function syncNovaOrdersStatus() {
+  const data = loadStoreData();
+  const cfg = resolveNovaCarrierConfig(data);
+  if (!cfg || !cfg.apiAuthorization || !cfg.apiFrom) return { success: false, checked: 0, updated: 0, error: 'Nova Kargo API ayarları eksik.' };
+  const novaOrders = (data.orders || []).filter(o => o && o.novaBarcode && o.status !== 'delivered' && o.status !== 'cancelled');
+  if (!novaOrders.length) return { success: true, checked: 0, updated: 0, summary: { teslim: 0, iade: 0, sorunlu: 0, dagitimda: 0, kargoda: 0 } };
+  const barcodeToOrder = new Map();
+  novaOrders.forEach(o => barcodeToOrder.set(String(o.novaBarcode).trim(), o));
+  const allBarcodes = Array.from(barcodeToOrder.keys());
+  const trackedByBc = new Map();
+  for (let i = 0; i < allBarcodes.length; i += 50) {
+    const bulkRes = await trackNovaBulk(allBarcodes.slice(i, i + 50), data);
+    if (bulkRes.success && bulkRes.data.length > 0) {
+      for (const item of bulkRes.data) {
+        [item.gonderino, item.musteribarkod, item.cikisno].map(k => String(k || '').trim()).filter(Boolean).forEach(k => {
+          if (barcodeToOrder.has(k)) trackedByBc.set(k, item);
+        });
+      }
+    }
+  }
+  let updated = 0;
+  const summary = { teslim: 0, iade: 0, sorunlu: 0, dagitimda: 0, kargoda: 0 };
+  const nowIso = new Date().toISOString();
+  for (const [bc, ord] of barcodeToOrder.entries()) {
+    let item = trackedByBc.get(bc);
+    if (!item && novaOrders.length <= 15) {
+      const mov = await getNovaMovements(bc, data);
+      if (mov.success && mov.data) {
+        item = { statu_no: mov.data.statu_no, durum: mov.data.durum, sonuc: mov.data.sonuc_durum || mov.data.sonuc_aciklama, sube: mov.data.varis_subesi, degisimTarih: mov.data.sonuc_tarihi || mov.data.kabul_tarihi, url: mov.data.url };
+      }
+    }
+    if (!item) continue;
+    const classified = classifyNovaStatus(item.statu_no, item.durum, item.sonuc);
+    summary[classified.phase] += 1;
+    const changed = ord.novaStatusCode !== classified.statusCode || ord.novaPhase !== classified.phase || ord.status !== classified.status;
+    ord.status = classified.status;
+    ord.novaStatusCode = classified.statusCode;
+    ord.novaStatusLabel = classified.label;
+    ord.novaPhase = classified.phase;
+    ord.novaTrackingUrl = item.url || ord.novaTrackingUrl || getNovaTrackingUrl(bc);
+    ord.novaLastSync = nowIso;
+    if (changed) updated++;
+  }
+  saveStoreData(data);
+  return { success: true, checked: novaOrders.length, updated, summary };
+}
+
+async function testNovaConnection(data) {
+  const cfg = resolveNovaCarrierConfig(data);
+  if (!cfg || !cfg.apiAuthorization || !cfg.apiFrom) {
+    return { success: false, error: 'Nova Kargo API Yetki Anahtarı veya Gönderici E-Posta (From) eksik.' };
+  }
+  try {
+    const url = new URL(`${NOVA_BASE_URL}/consignments`);
+    url.searchParams.append('show_page', '1');
+    url.searchParams.append('p', '0');
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: buildNovaHeaders(cfg, false),
+      signal: AbortSignal.timeout(15000)
+    });
+    const rawText = await response.text();
+    let result = null;
+    try { result = JSON.parse(rawText); } catch {
+      return { success: false, httpStatus: response.status, error: `Geçersiz yanıt (HTTP ${response.status}): ${rawText.slice(0, 160)}` };
+    }
+    if (response.status === 401) {
+      return { success: false, httpStatus: 401, error: 'Kimlik doğrulama hatası (401). API Yetki Anahtarı veya From e-posta adresini kontrol edin.' };
+    }
+    if (response.ok && result?.error !== true) {
+      return { success: true, httpStatus: response.status, carrierKey: cfg.carrierKey, carrierName: cfg.carrierName, branchCode: cfg.branchCode, message: `Nova Kargo API bağlantısı başarılı (${cfg.carrierName} / Şube: ${cfg.branchCode || '-'}).` };
+    }
+    return { success: false, httpStatus: response.status, error: extractNovaError(result, response.status) };
+  } catch (err) {
+    return { success: false, error: err.message || 'Nova Kargo sunucusuna bağlanılamadı.' };
+  }
+}
+
+// 10-minute background Nova Kargo live status sync (matching cizgibutik nova-cargo-sync.ts)
+setInterval(() => { syncNovaOrdersStatus().catch(() => {}); }, 10 * 60 * 1000);
 
 function sanitizePublicSiteSettings(siteSettings) {
   const clone = JSON.parse(JSON.stringify(siteSettings || {}));
@@ -1385,19 +1647,51 @@ const server = http.createServer(async (req, res) => {
         if (body.status) target.status = body.status;
         let novaResult = null;
         if (body.status === 'shipped' && !target.novaBarcode) {
-          const novaCarrier = getKargoNovaCarrier(data);
-          if (novaCarrier?.general?.active && novaCarrier?.api?.apiActive && novaCarrier?.api?.autoGenerateBarcode) {
+          const novaCfg = resolveNovaCarrierConfig(data);
+          if (novaCfg && novaCfg.active && novaCfg.autoGenerateBarcode) {
             novaResult = await createNovaConsignment(target, data);
             if (novaResult.success && novaResult.barcode) {
               target.novaBarcode = novaResult.barcode;
               target.novaRecordId = novaResult.record_id;
+              target.novaTrackingUrl = novaResult.tracking_url || getNovaTrackingUrl(novaResult.barcode);
               target.carrierBarcode = novaResult.barcode;
-              target.carrierName = novaCarrier.general.name || 'KargoNOVA';
+              target.carrierName = novaResult.carrierName || 'KargoNOVA';
             }
           }
         }
         saveStoreData(data);
         sendJson(res, 200, { ok: true, order: target, nova: novaResult });
+        return;
+      }
+
+      if (pathname === '/api/admin/kargonova/test' && req.method === 'GET') {
+        const data = loadStoreData();
+        const tRes = await testNovaConnection(data);
+        sendJson(res, tRes.success ? 200 : 400, { ok: tRes.success, ...tRes });
+        return;
+      }
+
+      if (pathname === '/api/admin/kargonova/sync' && req.method === 'GET') {
+        const sRes = await syncNovaOrdersStatus();
+        sendJson(res, sRes.success ? 200 : 400, { ok: sRes.success, ...sRes });
+        return;
+      }
+
+      if (pathname === '/api/admin/kargonova/movements' && req.method === 'GET') {
+        const barcode = String(parsedUrl.searchParams.get('barcode') || '').trim();
+        if (!barcode) { sendJson(res, 400, { ok: false, error: 'Barkod parametresi gerekli' }); return; }
+        const data = loadStoreData();
+        const mRes = await getNovaMovements(barcode, data);
+        sendJson(res, mRes.success ? 200 : 400, { ok: mRes.success, ...mRes });
+        return;
+      }
+
+      if (pathname === '/api/admin/kargonova/consignment' && req.method === 'DELETE') {
+        const barcode = String(parsedUrl.searchParams.get('barcode') || '').trim();
+        if (!barcode) { sendJson(res, 400, { ok: false, error: 'Barkod parametresi gerekli' }); return; }
+        const data = loadStoreData();
+        const dRes = await deleteNovaConsignment(barcode, data);
+        sendJson(res, dRes.success ? 200 : 400, { ok: dRes.success, ...dRes });
         return;
       }
 
@@ -1411,7 +1705,7 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         if (target.novaBarcode) {
-          sendJson(res, 200, { ok: true, alreadySent: true, barcode: target.novaBarcode, order: target });
+          sendJson(res, 200, { ok: true, alreadySent: true, barcode: target.novaBarcode, tracking_url: target.novaTrackingUrl || getNovaTrackingUrl(target.novaBarcode), order: target });
           return;
         }
         const novaRes = await createNovaConsignment(target, data);
@@ -1419,14 +1713,14 @@ const server = http.createServer(async (req, res) => {
           sendJson(res, 400, { ok: false, error: novaRes.error });
           return;
         }
-        const novaCarrier = getKargoNovaCarrier(data);
         target.novaBarcode = novaRes.barcode;
         target.novaRecordId = novaRes.record_id;
+        target.novaTrackingUrl = novaRes.tracking_url || getNovaTrackingUrl(novaRes.barcode);
         target.carrierBarcode = novaRes.barcode;
-        target.carrierName = (novaCarrier && novaCarrier.general && novaCarrier.general.name) || 'KargoNOVA';
+        target.carrierName = novaRes.carrierName || 'KargoNOVA';
         if (body.markShipped !== false) target.status = 'shipped';
         saveStoreData(data);
-        sendJson(res, 200, { ok: true, barcode: novaRes.barcode, record_id: novaRes.record_id, order: target });
+        sendJson(res, 200, { ok: true, barcode: novaRes.barcode, record_id: novaRes.record_id, tracking_url: target.novaTrackingUrl, order: target });
         return;
       }
 
@@ -1434,7 +1728,6 @@ const server = http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const orderIds = Array.isArray(body.orderIds) ? body.orderIds : [];
         const data = loadStoreData();
-        const novaCarrier = getKargoNovaCarrier(data);
         const results = [];
         for (const oid of orderIds) {
           const target = (data.orders || []).find(o => o.id === oid);
@@ -1444,8 +1737,9 @@ const server = http.createServer(async (req, res) => {
           if (novaRes.success && novaRes.barcode) {
             target.novaBarcode = novaRes.barcode;
             target.novaRecordId = novaRes.record_id;
+            target.novaTrackingUrl = novaRes.tracking_url || getNovaTrackingUrl(novaRes.barcode);
             target.carrierBarcode = novaRes.barcode;
-            target.carrierName = (novaCarrier && novaCarrier.general && novaCarrier.general.name) || 'KargoNOVA';
+            target.carrierName = novaRes.carrierName || 'KargoNOVA';
             target.status = 'shipped';
             results.push({ orderId: oid, ok: true, barcode: novaRes.barcode });
           } else {
@@ -1464,12 +1758,14 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         const data = loadStoreData();
-        const pdfRes = await getNovaBarcodePdf(barcode, data);
+        const extParam = String(parsedUrl.searchParams.get('ext') || 'pdf').toLowerCase();
+        const ext = (extParam === 'png' || extParam === 'zpl') ? extParam : 'pdf';
+        const pdfRes = await getNovaBarcodePdf(barcode, data, ext);
         if (!pdfRes.success) {
           sendJson(res, 404, { ok: false, error: pdfRes.error });
           return;
         }
-        sendJson(res, 200, { ok: true, base64: pdfRes.base64 });
+        sendJson(res, 200, { ok: true, base64: pdfRes.base64, ext: pdfRes.ext });
         return;
       }
 

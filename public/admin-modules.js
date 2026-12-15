@@ -1157,6 +1157,28 @@ function saveShipCarrierModal() {
   renderCurrentTab();
 }
 
+async function testNovaConnectionFromModal() {
+  if (shipCarrierModal) {
+    const list = STATE.siteSettings.shippingSettings.carriers;
+    const idx = list.findIndex(c => c.id === shipCarrierModal.id);
+    if (idx >= 0) list[idx] = JSON.parse(JSON.stringify(shipCarrierModal));
+    else list.push(JSON.parse(JSON.stringify(shipCarrierModal)));
+    await saveAllConfig();
+  }
+  notify('Nova Kargo API bağlantısı test ediliyor...');
+  try {
+    const res = await fetch('/api/admin/kargonova/test');
+    const out = await res.json();
+    if (res.ok && out.ok) {
+      alert('✅ ' + (out.message || 'Nova Kargo API bağlantısı başarılı!'));
+    } else {
+      alert('❌ Bağlantı Hatası:\n' + (out.error || 'Bilinmeyen hata'));
+    }
+  } catch (err) {
+    alert('❌ Bağlantı Test Hatası: ' + err.message);
+  }
+}
+
 function renderShippingSettingsModule() {
   const s = ensureSixModulesState();
   const sh = s.shippingSettings;
@@ -1275,57 +1297,111 @@ function renderShippingSettingsModule() {
         </div>
       ` : ''}
 
-      <!-- Modal: 3-Tab Carrier Detail (Genel | API | Bölgeler) -->
+      <!-- Modal: CizgiButik Exact 4-Tab Carrier Detail (Genel | API | Bölgeler | Teslimat Saatleri) -->
       ${shipCarrierModal ? `
-        <div class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onclick="if(event.target===this){shipCarrierModal=null; renderCurrentTab();}">
+        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this){shipCarrierModal=null; renderCurrentTab();}">
           <div class="bg-white rounded-xl max-w-xl w-full overflow-hidden shadow-2xl text-xs">
-            <div class="bg-[#0d6efd] text-white px-6 py-4 flex items-center justify-between">
-              <div><div class="text-[11px] opacity-80">Kargo Entegrasyonu</div><div class="text-base font-bold">${esc(shipCarrierModal.general.name)}</div></div>
-              <button type="button" onclick="shipCarrierModal=null; renderCurrentTab();" class="text-white text-lg cursor-pointer">✕</button>
+            <div style="background-color:#e9ecf1;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,0.45) 0px,rgba(255,255,255,0.45) 14px,transparent 14px,transparent 28px);border-bottom:1px solid #cfd6e0;" class="text-slate-900 px-6 py-4 flex items-start justify-between">
+              <div>
+                <div class="text-[11px] font-semibold text-slate-600">Kargo Firmaları</div>
+                <div class="text-base font-extrabold text-slate-900 mt-0.5">${esc(shipCarrierModal.general.name)} — Kargo Firması</div>
+              </div>
+              <button type="button" onclick="shipCarrierModal=null; renderCurrentTab();" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-slate-700 font-bold text-sm cursor-pointer flex items-center justify-center border border-slate-200">✕</button>
             </div>
-            <div class="bg-slate-100 px-5 pt-2 flex gap-2 border-b border-slate-200">
-              ${[['genel','Genel Bilgiler'],['api','API & Barkod Ayarları'],['bolgeler','Teslimat Bölgeleri']].map(([k,lbl]) => `<button type="button" onclick="shipCarrierModalTab='${k}'; renderCurrentTab();" class="px-4 py-2 rounded-t font-bold cursor-pointer ${shipCarrierModalTab===k?'bg-white text-[#0d6efd]':'text-slate-600'}">${lbl}</button>`).join('')}
+            <div class="bg-white px-6 pt-2 flex gap-4 border-b border-slate-200">
+              ${[['genel','ⓘ Genel Bilgiler'],['api','</> API Ayarları'],['bolgeler','🌐 Bölgeler'],['saatler','🕒 Teslimat Saatleri']].map(([k,lbl]) => `<button type="button" onclick="shipCarrierModalTab='${k}'; renderCurrentTab();" class="pb-2.5 pt-1.5 text-xs font-bold border-b-2 transition cursor-pointer ${shipCarrierModalTab===k?'border-slate-900 text-slate-900':'border-transparent text-slate-500 hover:text-slate-800'}">${lbl}</button>`).join('')}
             </div>
             <div class="p-6 space-y-4">
               ${shipCarrierModalTab === 'genel' ? `
-                <div class="grid grid-cols-2 gap-4">
-                  <div><label class="block font-bold text-slate-700 mb-1">Kargo Adı</label><input type="text" value="${esc(shipCarrierModal.general.name)}" oninput="shipCarrierModal.general.name=this.value" class="w-full h-9 px-3 rounded border border-slate-300 font-bold" /></div>
-                  <div><label class="block font-bold text-slate-700 mb-1">Şirket / Entegrasyon Kodu</label><input type="text" value="${esc(shipCarrierModal.general.companyCode || '')}" oninput="shipCarrierModal.general.companyCode=this.value" class="w-full h-9 px-3 rounded border border-slate-300 font-mono" /></div>
-                  <div><label class="block font-bold text-slate-700 mb-1">Müşteri Tipi</label><select onchange="shipCarrierModal.general.customerType=this.value" class="w-full h-9 px-3 rounded border border-slate-300 bg-white"><option>Hepsi</option><option>Bireysel</option><option>Kurumsal</option></select></div>
-                  <div><label class="block font-bold text-slate-700 mb-1">Sıralama</label><input type="number" value="${shipCarrierModal.general.sortOrder || 1}" oninput="shipCarrierModal.general.sortOrder=Number(this.value)||1" class="w-full h-9 px-3 rounded border border-slate-300 font-mono" /></div>
+                <div class="grid grid-cols-12 gap-4 items-end">
+                  <div class="col-span-9">
+                    <label class="block font-bold text-slate-700 mb-1">Adı *</label>
+                    <input type="text" value="${esc(shipCarrierModal.general.name)}" oninput="shipCarrierModal.general.name=this.value" class="w-full h-9 px-3 rounded border border-slate-300 font-bold" />
+                  </div>
+                  <div class="col-span-3 flex flex-col items-start">
+                    <label class="block font-bold text-slate-700 mb-1.5">Durum</label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" ${shipCarrierModal.general.active ? 'checked' : ''} onchange="shipCarrierModal.general.active=this.checked; renderCurrentTab();" class="w-5 h-5 accent-[#10b981] cursor-pointer" />
+                      <span class="font-bold ${shipCarrierModal.general.active ? 'text-emerald-700' : 'text-slate-500'}">${shipCarrierModal.general.active ? 'Aktif' : 'Pasif'}</span>
+                    </label>
+                  </div>
                 </div>
-                <div><label class="block font-bold text-slate-700 mb-1">Kısa Açıklama</label><input type="text" value="${esc(shipCarrierModal.general.description || '')}" oninput="shipCarrierModal.general.description=this.value" class="w-full h-9 px-3 rounded border border-slate-300" /></div>
-              ` : shipCarrierModalTab === 'api' ? `
-                <div class="space-y-4">
-                  <div class="grid grid-cols-2 gap-4">
-                    <div><label class="block font-bold text-slate-700 mb-1">API Entegrasyon Durumu</label><select onchange="shipCarrierModal.api.apiActive=(this.value==='1')" class="w-full h-9 px-3 rounded border border-slate-300 bg-white font-bold"><option value="1" ${shipCarrierModal.api.apiActive?'selected':''}>Aktif</option><option value="0" ${!shipCarrierModal.api.apiActive?'selected':''}>Pasif</option></select></div>
-                    <div><label class="block font-bold text-slate-700 mb-1">Kargolandı Yapınca Otomatik Gönder</label><select onchange="shipCarrierModal.api.autoGenerateBarcode=(this.value==='1')" class="w-full h-9 px-3 rounded border border-slate-300 bg-white font-bold"><option value="1" ${shipCarrierModal.api.autoGenerateBarcode?'selected':''}>Aktif (Otomatik Barkod)</option><option value="0" ${!shipCarrierModal.api.autoGenerateBarcode?'selected':''}>Pasif (Manuel Butonla)</option></select></div>
+                <div class="grid grid-cols-12 gap-4">
+                  <div class="col-span-8">
+                    <label class="block font-bold text-slate-700 mb-1">Kısa Açıklaması</label>
+                    <input type="text" value="${esc(shipCarrierModal.general.description || '')}" oninput="shipCarrierModal.general.description=this.value" class="w-full h-9 px-3 rounded border border-slate-300" />
+                  </div>
+                  <div class="col-span-4">
+                    <label class="block font-bold text-slate-700 mb-1">Sıra</label>
+                    <input type="number" value="${Number(shipCarrierModal.general.sortOrder) || 0}" oninput="shipCarrierModal.general.sortOrder=Number(this.value)||0" class="w-full h-9 px-3 rounded border border-slate-300 font-mono" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Taşıyıcı VKN</label>
+                    <input type="text" value="${esc(shipCarrierModal.general.taxNumber || '')}" oninput="shipCarrierModal.general.taxNumber=this.value" class="w-full h-9 px-3 rounded border border-slate-300 font-mono" />
                   </div>
                   <div>
-                    <label class="block font-bold text-slate-700 mb-1">API Yetki Anahtarı (Authorization / Key)</label>
-                    <input type="text" value="${esc(shipCarrierModal.api.apiAuthorization || '')}" oninput="shipCarrierModal.api.apiAuthorization=this.value" placeholder="KargoNOVA API Authorization Key" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                    <label class="block font-bold text-slate-700 mb-1">Müşteri Tipi</label>
+                    <select onchange="shipCarrierModal.general.customerType=this.value" class="w-full h-9 px-3 rounded border border-slate-300 bg-white">
+                      <option ${shipCarrierModal.general.customerType==='Hepsi'?'selected':''}>Hepsi</option>
+                      <option ${shipCarrierModal.general.customerType==='Bireysel'?'selected':''}>Bireysel</option>
+                      <option ${shipCarrierModal.general.customerType==='Kurumsal'?'selected':''}>Kurumsal</option>
+                    </select>
                   </div>
-                  <div class="grid grid-cols-2 gap-4">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Firma Kodu</label>
+                  <input type="text" value="${esc(shipCarrierModal.general.companyCode || '')}" oninput="shipCarrierModal.general.companyCode=this.value" placeholder="Örn: 1190 veya 1193" class="w-full h-9 px-3 rounded border border-slate-300 font-mono" />
+                </div>
+              ` : shipCarrierModalTab === 'api' ? `
+                <div class="space-y-4">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">API Yetki Anahtarı (Authorization / Key)</label>
+                    <input type="text" value="${esc(shipCarrierModal.api.apiAuthorization || '')}" oninput="shipCarrierModal.api.apiAuthorization=this.value" placeholder="Nova Kargo API Authorization Key" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Gönderici Hesap / E-Posta</label>
+                    <input type="text" value="${esc(shipCarrierModal.api.apiFrom || '')}" oninput="shipCarrierModal.api.apiFrom=this.value" placeholder="hesap@novakargo.com" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Şube Kodu / Adı</label>
+                    <input type="text" value="${esc(shipCarrierModal.api.branchName || '')}" oninput="shipCarrierModal.api.branchName=this.value" placeholder="IST" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-4 pt-1">
                     <div>
-                      <label class="block font-bold text-slate-700 mb-1">Gönderici Hesap / E-Posta (From)</label>
-                      <input type="text" value="${esc(shipCarrierModal.api.apiFrom || '')}" oninput="shipCarrierModal.api.apiFrom=this.value" placeholder="hesap@novakargo.com" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                      <label class="block font-bold text-slate-700 mb-1">API Entegrasyon Durumu</label>
+                      <select onchange="shipCarrierModal.api.apiActive=(this.value==='1')" class="w-full h-9 px-3 rounded border border-slate-300 bg-white font-bold">
+                        <option value="1" ${shipCarrierModal.api.apiActive?'selected':''}>Aktif</option>
+                        <option value="0" ${!shipCarrierModal.api.apiActive?'selected':''}>Pasif</option>
+                      </select>
                     </div>
                     <div>
-                      <label class="block font-bold text-slate-700 mb-1">Şube Kodu / Adı</label>
-                      <input type="text" value="${esc(shipCarrierModal.api.branchName || '')}" oninput="shipCarrierModal.api.branchName=this.value" placeholder="IST" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                      <label class="block font-bold text-slate-700 mb-1">Kargolandı Yapınca Otomatik Barkod</label>
+                      <select onchange="shipCarrierModal.api.autoGenerateBarcode=(this.value==='1')" class="w-full h-9 px-3 rounded border border-slate-300 bg-white font-bold">
+                        <option value="1" ${shipCarrierModal.api.autoGenerateBarcode?'selected':''}>Aktif (Otomatik)</option>
+                        <option value="0" ${!shipCarrierModal.api.autoGenerateBarcode?'selected':''}>Pasif (Manuel)</option>
+                      </select>
                     </div>
                   </div>
                 </div>
-              ` : `
+              ` : shipCarrierModalTab === 'bolgeler' ? `
                 <div class="space-y-2">
                   <label class="flex items-center gap-2 font-bold cursor-pointer"><input type="radio" name="cRegMode" ${shipCarrierModal.regions.deliveryType==='all'?'checked':''} onchange="shipCarrierModal.regions.deliveryType='all'" /> Tüm Türkiye (81 İl) Teslimat Yapılsın</label>
                   <label class="flex items-center gap-2 font-bold cursor-pointer"><input type="radio" name="cRegMode" ${shipCarrierModal.regions.deliveryType==='selected'?'checked':''} onchange="shipCarrierModal.regions.deliveryType='selected'" /> Sadece Seçili Teslimat Bölgelerine Gönderilsin</label>
                 </div>
+              ` : `
+                <div class="text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-4">
+                  Hafta içi 09:00 – 18:00 ve Cumartesi 09:00 – 14:00 saatleri arasında aynı gün kargo çıkışı yapılır.
+                </div>
               `}
             </div>
-            <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end gap-2">
-              <button type="button" onclick="shipCarrierModal=null; renderCurrentTab();" class="px-4 py-2 rounded border border-slate-300 bg-white font-semibold cursor-pointer">Vazgeç</button>
-              <button type="button" onclick="saveShipCarrierModal()" class="px-5 py-2 rounded bg-[#10b981] text-white font-bold cursor-pointer">✓ Kaydet</button>
+            <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex items-center justify-between gap-2">
+              <button type="button" onclick="testNovaConnectionFromModal()" class="px-3.5 py-2 rounded border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold cursor-pointer">⚡ Bağlantıyı Test Et</button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="shipCarrierModal=null; renderCurrentTab();" class="px-4 py-2 rounded border border-slate-300 bg-white font-semibold cursor-pointer">Vazgeç</button>
+                <button type="button" onclick="saveShipCarrierModal()" class="px-5 py-2 rounded bg-[#10b981] hover:bg-emerald-600 text-white font-bold cursor-pointer">✓ Kaydet</button>
+              </div>
             </div>
           </div>
         </div>
