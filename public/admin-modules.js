@@ -1158,7 +1158,9 @@ function saveShipCarrierModal() {
 }
 
 async function testNovaConnectionFromModal() {
+  let targetCarrierId = '';
   if (shipCarrierModal) {
+    targetCarrierId = shipCarrierModal.id || '';
     const list = STATE.siteSettings.shippingSettings.carriers;
     const idx = list.findIndex(c => c.id === shipCarrierModal.id);
     if (idx >= 0) list[idx] = JSON.parse(JSON.stringify(shipCarrierModal));
@@ -1167,7 +1169,7 @@ async function testNovaConnectionFromModal() {
   }
   notify('Nova Kargo API bağlantısı test ediliyor...');
   try {
-    const res = await fetch('/api/admin/kargonova/test');
+    const res = await fetch('/api/admin/kargonova/test' + (targetCarrierId ? ('?carrierId=' + encodeURIComponent(targetCarrierId)) : ''));
     const out = await res.json();
     if (res.ok && out.ok) {
       alert('✅ ' + (out.message || 'Nova Kargo API bağlantısı başarılı!'));

@@ -665,8 +665,24 @@ async function syncNovaOrdersStatus() {
   return { success: true, checked: novaOrders.length, updated, summary };
 }
 
-async function testNovaConnection(data) {
-  const cfg = resolveNovaCarrierConfig(data);
+async function testNovaConnection(data, carrierId = '') {
+  let cfg = null;
+  if (carrierId) {
+    const carriers = Array.isArray(data?.siteSettings?.shippingSettings?.carriers) ? data.siteSettings.shippingSettings.carriers : [];
+    const exact = carriers.find(c => String(c?.id || '') === String(carrierId));
+    if (exact) {
+      cfg = {
+        carrier: exact,
+        apiAuthorization: String(exact.api?.apiAuthorization || '').trim(),
+        apiFrom: String(exact.api?.apiFrom || '').trim(),
+        branchCode: String(exact.api?.branchName || '').trim(),
+        carrierKey: String(exact.key || ''),
+        carrierName: String(exact.general?.name || 'KargoNOVA'),
+        active: true
+      };
+    }
+  }
+  if (!cfg) cfg = resolveNovaCarrierConfig(data);
   if (!cfg || !cfg.apiAuthorization || !cfg.apiFrom) {
     return { success: false, error: 'Nova Kargo API Yetki Anahtarı veya Gönderici E-Posta (From) eksik.' };
   }
@@ -684,11 +700,11 @@ async function testNovaConnection(data) {
     try { result = JSON.parse(rawText); } catch {
       return { success: false, httpStatus: response.status, error: `Geçersiz yanıt (HTTP ${response.status}): ${rawText.slice(0, 160)}` };
     }
-    if (response.status === 401) {
+    if (response.status === 401 || String(result?.code || '') === '401' || /erişim reddedildi|geçersiz api/i.test(String(result?.message || ''))) {
       return { success: false, httpStatus: 401, error: 'Kimlik doğrulama hatası (401). API Yetki Anahtarı veya From e-posta adresini kontrol edin.' };
     }
-    if (response.ok && result?.error !== true) {
-      return { success: true, httpStatus: response.status, carrierKey: cfg.carrierKey, carrierName: cfg.carrierName, branchCode: cfg.branchCode, message: `Nova Kargo API bağlantısı başarılı (${cfg.carrierName} / Şube: ${cfg.branchCode || '-'}).` };
+    if ((response.ok && result?.error !== true) || String(result?.code || '') === '100') {
+      return { success: true, httpStatus: response.status, carrierKey: cfg.carrierKey, carrierName: cfg.carrierName, branchCode: cfg.branchCode, message: `Nova Kargo kimlik doğrulama başarılı (${cfg.carrierName} / Şube: ${cfg.branchCode || '-'}). Sipariş göndermeye hazır!` };
     }
     return { success: false, httpStatus: response.status, error: extractNovaError(result, response.status) };
   } catch (err) {
@@ -1666,7 +1682,8 @@ const server = http.createServer(async (req, res) => {
 
       if (pathname === '/api/admin/kargonova/test' && req.method === 'GET') {
         const data = loadStoreData();
-        const tRes = await testNovaConnection(data);
+        const carrierId = String(parsedUrl.searchParams.get('carrierId') || '').trim();
+        const tRes = await testNovaConnection(data, carrierId);
         sendJson(res, tRes.success ? 200 : 400, { ok: tRes.success, ...tRes });
         return;
       }
