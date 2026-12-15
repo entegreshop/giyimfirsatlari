@@ -341,6 +341,102 @@ function buildStorefrontInjections(siteSettings) {
   };
 }
 
+const NOVA_BASE_URL = 'https://webpostman.interlineexpress.com/restapi/client';
+
+function getKargoNovaCarrier(data) {
+  const carriers = data?.siteSettings?.shippingSettings?.carriers || [];
+  return (
+    carriers.find(c => String(c.key || '').toLowerCase() === 'kargonova') ||
+    carriers.find(c => /kargonova|nova\s*kargo/i.test(String(c.general?.name || ''))) ||
+    null
+  );
+}
+
+async function createNovaConsignment(order, data) {
+  const carrier = getKargoNovaCarrier(data);
+  const config = carrier?.api || {};
+  const general = carrier?.general || {};
+  if (!carrier || !general.active || !config.apiActive) {
+    return { success: false, error: 'KargoNOVA entegrasyonu aktif değil. ARAÇLAR → Kargo ve Teslimat bölümünden aktif ediniz.' };
+  }
+  if (!config.apiAuthorization || !config.apiFrom) {
+    return { success: false, error: 'KargoNOVA API ayarları eksik (API Yetki Anahtarı veya Gönderici E-Posta/From).' };
+  }
+
+  const toTrUpper = (s) => String(s || '').toLocaleUpperCase('tr-TR').trim();
+  const isCodCash = order.paymentMethod === 'cod_cash';
+  const isCodCard = order.paymentMethod === 'cod_card';
+
+  const formData = new URLSearchParams();
+  formData.append('customer', String(order.customerName || 'Müşteri').trim());
+  formData.append('province_name', toTrUpper(order.city || 'İSTANBUL'));
+  formData.append('county_name', toTrUpper(order.district || 'MERKEZ'));
+  formData.append('address', String(order.address || 'Adres belirtilmemiş').trim());
+  if (order.customerPhone) formData.append('telephone', String(order.customerPhone).trim());
+  if (config.branchName) formData.append('branch_code', String(config.branchName).trim());
+  formData.append('quantity', '1');
+  formData.append('consignment_type_id', '2'); // 2: Paket
+  formData.append('amount_type_id', isCodCard ? '6' : '3'); // 3: Nakit / Peşin, 6: Kapıda Kredi Kartı
+  if (isCodCash || isCodCard) {
+    formData.append('amount', (Number(order.grandTotal) || 0).toFixed(2));
+  }
+  formData.append('distribution_type_id', '1'); // 1: Ertesi Gün Teslimat
+  formData.append('order_number', String(order.id || '').replace(/^#/, ''));
+  formData.append('weight', '1');
+
+  try {
+    const response = await fetch(`${NOVA_BASE_URL}/consignment/add`, {
+      method: 'POST',
+      headers: {
+        'Authorization': String(config.apiAuthorization).trim(),
+        'From': String(config.apiFrom).trim(),
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: formData.toString()
+    });
+    const result = await response.json();
+    if (result && (result.error === false || result.error === 'false')) {
+      return { success: true, barcode: String(result.barcode || ''), record_id: result.record_id || '' };
+    }
+    let errorMessage = (result && result.message) || 'Bilinmeyen KargoNOVA API Hatası';
+    if (result && Array.isArray(result.result)) errorMessage = result.result.join(' | ');
+    else if (result && typeof result.result === 'string' && result.error !== 'false') errorMessage = result.result;
+    return { success: false, error: errorMessage };
+  } catch (err) {
+    console.error('[KargoNOVA] API Error:', err.message);
+    return { success: false, error: err.message || 'Bağlantı hatası' };
+  }
+}
+
+async function getNovaBarcodePdf(barcode, data) {
+  const carrier = getKargoNovaCarrier(data);
+  const config = carrier?.api || {};
+  const general = carrier?.general || {};
+  if (!carrier || !general.active || !config.apiActive || !config.apiAuthorization || !config.apiFrom) {
+    return { success: false, error: 'KargoNOVA API ayarları aktif veya tam değil.' };
+  }
+  try {
+    const url = new URL(`${NOVA_BASE_URL}/consignment/get_barcode`);
+    url.searchParams.append('barcode', String(barcode).trim());
+    url.searchParams.append('ext', 'pdf');
+    url.searchParams.append('code', 'base64encode');
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: {
+        'Authorization': String(config.apiAuthorization).trim(),
+        'From': String(config.apiFrom).trim()
+      }
+    });
+    const result = await response.json();
+    if (result && (result.error === false || result.error === 'false') && Array.isArray(result.return) && result.return.length > 0) {
+      return { success: true, base64: result.return[0].barcode };
+    }
+    return { success: false, error: (result && result.message) || 'KargoNOVA barkod PDF bulunamadı.' };
+  } catch (err) {
+    return { success: false, error: err.message || 'Barkod alma hatası' };
+  }
+}
+
 function sanitizePublicSiteSettings(siteSettings) {
   const clone = JSON.parse(JSON.stringify(siteSettings || {}));
   if (clone.marketing) {
@@ -359,7 +455,12 @@ function sanitizePublicSiteSettings(siteSettings) {
   delete clone.notificationSettings;
   delete clone.erpSettings;
   if (clone.shippingSettings?.carriers) {
-    clone.shippingSettings.carriers.forEach(c => { if (c.api) delete c.api.apiAuthorization; });
+    clone.shippingSettings.carriers.forEach(c => {
+      if (c.api) {
+        delete c.api.apiAuthorization;
+        delete c.api.apiFrom;
+      }
+    });
   }
   return clone;
 }
@@ -1282,8 +1383,93 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         if (body.status) target.status = body.status;
+        let novaResult = null;
+        if (body.status === 'shipped' && !target.novaBarcode) {
+          const novaCarrier = getKargoNovaCarrier(data);
+          if (novaCarrier?.general?.active && novaCarrier?.api?.apiActive && novaCarrier?.api?.autoGenerateBarcode) {
+            novaResult = await createNovaConsignment(target, data);
+            if (novaResult.success && novaResult.barcode) {
+              target.novaBarcode = novaResult.barcode;
+              target.novaRecordId = novaResult.record_id;
+              target.carrierBarcode = novaResult.barcode;
+              target.carrierName = novaCarrier.general.name || 'KargoNOVA';
+            }
+          }
+        }
         saveStoreData(data);
-        sendJson(res, 200, { ok: true, order: target });
+        sendJson(res, 200, { ok: true, order: target, nova: novaResult });
+        return;
+      }
+
+      if (pathname === '/api/admin/kargonova/send' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const orderId = String(body.orderId || '').trim();
+        const data = loadStoreData();
+        const target = (data.orders || []).find(o => o.id === orderId);
+        if (!target) {
+          sendJson(res, 404, { ok: false, error: 'Sipariş bulunamadı' });
+          return;
+        }
+        if (target.novaBarcode) {
+          sendJson(res, 200, { ok: true, alreadySent: true, barcode: target.novaBarcode, order: target });
+          return;
+        }
+        const novaRes = await createNovaConsignment(target, data);
+        if (!novaRes.success) {
+          sendJson(res, 400, { ok: false, error: novaRes.error });
+          return;
+        }
+        const novaCarrier = getKargoNovaCarrier(data);
+        target.novaBarcode = novaRes.barcode;
+        target.novaRecordId = novaRes.record_id;
+        target.carrierBarcode = novaRes.barcode;
+        target.carrierName = (novaCarrier && novaCarrier.general && novaCarrier.general.name) || 'KargoNOVA';
+        if (body.markShipped !== false) target.status = 'shipped';
+        saveStoreData(data);
+        sendJson(res, 200, { ok: true, barcode: novaRes.barcode, record_id: novaRes.record_id, order: target });
+        return;
+      }
+
+      if (pathname === '/api/admin/kargonova/bulk-send' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const orderIds = Array.isArray(body.orderIds) ? body.orderIds : [];
+        const data = loadStoreData();
+        const novaCarrier = getKargoNovaCarrier(data);
+        const results = [];
+        for (const oid of orderIds) {
+          const target = (data.orders || []).find(o => o.id === oid);
+          if (!target) { results.push({ orderId: oid, ok: false, error: 'Bulunamadı' }); continue; }
+          if (target.novaBarcode) { results.push({ orderId: oid, ok: true, alreadySent: true, barcode: target.novaBarcode }); continue; }
+          const novaRes = await createNovaConsignment(target, data);
+          if (novaRes.success && novaRes.barcode) {
+            target.novaBarcode = novaRes.barcode;
+            target.novaRecordId = novaRes.record_id;
+            target.carrierBarcode = novaRes.barcode;
+            target.carrierName = (novaCarrier && novaCarrier.general && novaCarrier.general.name) || 'KargoNOVA';
+            target.status = 'shipped';
+            results.push({ orderId: oid, ok: true, barcode: novaRes.barcode });
+          } else {
+            results.push({ orderId: oid, ok: false, error: novaRes.error });
+          }
+        }
+        saveStoreData(data);
+        sendJson(res, 200, { ok: true, results });
+        return;
+      }
+
+      if (pathname === '/api/admin/kargonova/barcode' && req.method === 'GET') {
+        const barcode = String(parsedUrl.searchParams.get('barcode') || '').trim();
+        if (!barcode) {
+          sendJson(res, 400, { ok: false, error: 'Barkod parametresi gerekli' });
+          return;
+        }
+        const data = loadStoreData();
+        const pdfRes = await getNovaBarcodePdf(barcode, data);
+        if (!pdfRes.success) {
+          sendJson(res, 404, { ok: false, error: pdfRes.error });
+          return;
+        }
+        sendJson(res, 200, { ok: true, base64: pdfRes.base64 });
         return;
       }
 

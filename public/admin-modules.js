@@ -638,7 +638,7 @@ function renderEntegreCargoSlipSheet(orderObj, isPreviewMode = false) {
       <!-- ALT BARKOD -->
       ${f.productBarcode ? `
         <div style="margin-top:10px;text-align:center;padding-bottom:2px;">
-          <div style="font-size:11.5px;font-weight:800;color:#000000;margin-bottom:3px;">Kargo Kodu: ${esc(orderIdText)}</div>
+          <div style="font-size:11.5px;font-weight:800;color:#000000;margin-bottom:3px;">Kargo Kodu: ${esc((ord && (ord.novaBarcode || ord.carrierBarcode)) || orderIdText)}</div>
           ${bottomBarcodeSvg}
         </div>
       ` : ''}
@@ -1296,11 +1296,25 @@ function renderShippingSettingsModule() {
                 </div>
                 <div><label class="block font-bold text-slate-700 mb-1">Kısa Açıklama</label><input type="text" value="${esc(shipCarrierModal.general.description || '')}" oninput="shipCarrierModal.general.description=this.value" class="w-full h-9 px-3 rounded border border-slate-300" /></div>
               ` : shipCarrierModalTab === 'api' ? `
-                <div class="grid grid-cols-2 gap-4">
-                  <div><label class="block font-bold text-slate-700 mb-1">API Entegrasyon Durumu</label><select onchange="shipCarrierModal.api.apiActive=(this.value==='1')" class="w-full h-9 px-3 rounded border border-slate-300 bg-white font-bold"><option value="1" ${shipCarrierModal.api.apiActive?'selected':''}>Aktif</option><option value="0" ${!shipCarrierModal.api.apiActive?'selected':''}>Pasif</option></select></div>
-                  <div><label class="block font-bold text-slate-700 mb-1">Otomatik Barkod Aşaması</label><select onchange="shipCarrierModal.api.barcodeGenerationStage=this.value" class="w-full h-9 px-3 rounded border border-slate-300 bg-white"><option>Yeni Sipariş</option><option>Hazırlanıyor</option></select></div>
-                  <div><label class="block font-bold text-slate-700 mb-1">API Kullanıcı / Token</label><input type="password" value="${esc(shipCarrierModal.api.apiAuthorization || '')}" oninput="shipCarrierModal.api.apiAuthorization=this.value" placeholder="API Anahtarı" class="w-full h-9 px-3 rounded border border-slate-300 font-mono" /></div>
-                  <div><label class="block font-bold text-slate-700 mb-1">Çıkış Şube Adı / Kodu</label><input type="text" value="${esc(shipCarrierModal.api.branchName || '')}" oninput="shipCarrierModal.api.branchName=this.value" placeholder="MERKEZ" class="w-full h-9 px-3 rounded border border-slate-300" /></div>
+                <div class="space-y-4">
+                  <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block font-bold text-slate-700 mb-1">API Entegrasyon Durumu</label><select onchange="shipCarrierModal.api.apiActive=(this.value==='1')" class="w-full h-9 px-3 rounded border border-slate-300 bg-white font-bold"><option value="1" ${shipCarrierModal.api.apiActive?'selected':''}>Aktif</option><option value="0" ${!shipCarrierModal.api.apiActive?'selected':''}>Pasif</option></select></div>
+                    <div><label class="block font-bold text-slate-700 mb-1">Kargolandı Yapınca Otomatik Gönder</label><select onchange="shipCarrierModal.api.autoGenerateBarcode=(this.value==='1')" class="w-full h-9 px-3 rounded border border-slate-300 bg-white font-bold"><option value="1" ${shipCarrierModal.api.autoGenerateBarcode?'selected':''}>Aktif (Otomatik Barkod)</option><option value="0" ${!shipCarrierModal.api.autoGenerateBarcode?'selected':''}>Pasif (Manuel Butonla)</option></select></div>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">API Yetki Anahtarı (Authorization / Key)</label>
+                    <input type="text" value="${esc(shipCarrierModal.api.apiAuthorization || '')}" oninput="shipCarrierModal.api.apiAuthorization=this.value" placeholder="KargoNOVA API Authorization Key" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-4">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Gönderici Hesap / E-Posta (From)</label>
+                      <input type="text" value="${esc(shipCarrierModal.api.apiFrom || '')}" oninput="shipCarrierModal.api.apiFrom=this.value" placeholder="hesap@novakargo.com" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                    </div>
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Şube Kodu / Adı</label>
+                      <input type="text" value="${esc(shipCarrierModal.api.branchName || '')}" oninput="shipCarrierModal.api.branchName=this.value" placeholder="IST" class="w-full h-9 px-3 rounded border border-slate-300 font-mono text-xs" />
+                    </div>
+                  </div>
                 </div>
               ` : `
                 <div class="space-y-2">

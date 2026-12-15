@@ -1415,6 +1415,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkUpdateOrderStatus('confirmed')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-blue-50 hover:bg-blue-100 text-[#1565c0] border border-blue-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">✓ Onayla</button>
                 <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkUpdateOrderStatus('shipped')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🚚 Seçilenleri Kargola</button>
+                <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkSendToKargoNova()" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${totalSelectedCount > 0 ? 'bg-sky-600 hover:bg-sky-700 text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🚀 KargoNOVA'ya Gönder${totalSelectedCount > 0 ? ` (${totalSelectedCount})` : ''}</button>
                 <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkUpdateOrderStatus('delivered')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">📦 Teslim Edildi</button>
                 <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkPrintOrderSlips()" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition ${totalSelectedCount > 0 ? 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🖨️ Seçilenleri Yazdır${totalSelectedCount > 0 ? ` (${totalSelectedCount})` : ''}</button>
                 <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkDeleteOrders()" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🗑️ Toplu Sil</button>
@@ -1433,10 +1434,11 @@
                     <div class="flex items-start gap-3">
                       <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleOrderSelect('${esc(o.id)}', this.checked)" class="mt-1 w-4 h-4 accent-[#1565c0] rounded cursor-pointer shrink-0" />
                       <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                           <span class="font-mono font-extrabold text-sm text-slate-900">#${esc(o.id)}</span>
                           ${renderStatusBadge(o.status)}
                           <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${payLabel[o.paymentMethod] || o.paymentMethod}</span>
+                          ${o.novaBarcode ? `<span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono text-[11px] font-extrabold">✓ KargoNOVA: ${esc(o.novaBarcode)}</span>` : ''}
                         </div>
                         <div class="text-[11px] text-slate-400 mt-1">${new Date(o.createdAt).toLocaleString('tr-TR')} • Paket: <strong class="text-slate-700">${esc(o.campaignTitle)}</strong></div>
                       </div>
@@ -1450,6 +1452,10 @@
                         <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Durum: İptal Edildi</option>
                       </select>
                       <a href="https://wa.me/${cleanPhone}?text=${waText}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">💬 WhatsApp Teyit</a>
+                      ${o.novaBarcode
+                        ? `<button type="button" onclick="openKargoNovaBarcodePdf('${esc(o.novaBarcode)}')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">📄 Nova Barkod PDF</button>`
+                        : `<button type="button" onclick="sendOrderToKargoNova('${esc(o.id)}')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold cursor-pointer">🚀 KargoNOVA</button>`
+                      }
                       <button onclick="openPrintSlip('${esc(o.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">🖨️ Kargo Fişi</button>
                       <button onclick="deleteOrder('${esc(o.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold cursor-pointer">Sil</button>
                     </div>
@@ -1563,6 +1569,81 @@
         window.openBulkPrintSlips(selectedOrders);
       } else {
         openPrintSlip(selectedOrders[0].id);
+      }
+    }
+
+    async function sendOrderToKargoNova(orderId) {
+      notify('KargoNOVA gönderimi başlatılıyor...');
+      try {
+        const res = await fetch('/api/admin/kargonova/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId, markShipped: true })
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) {
+          alert('KargoNOVA Hatası: ' + (out.error || 'Gönderilemedi'));
+          return;
+        }
+        if (out.order) {
+          const idx = (STATE.orders || []).findIndex(o => o.id === orderId);
+          if (idx >= 0) STATE.orders[idx] = out.order;
+        }
+        syncTopHeaderBadges();
+        renderCurrentTab();
+        notify(`KargoNOVA barkodu oluşturuldu: ${out.barcode}`);
+      } catch (err) {
+        alert('KargoNOVA bağlantı hatası: ' + err.message);
+      }
+    }
+
+    async function bulkSendToKargoNova() {
+      const ids = Array.from(selectedOrderIds);
+      if (ids.length === 0) return;
+      if (!confirm(`Seçili ${ids.length} sipariş KargoNOVA'ya gönderilsin mi?`)) return;
+      notify(`${ids.length} sipariş KargoNOVA'ya gönderiliyor...`);
+      try {
+        const res = await fetch('/api/admin/kargonova/bulk-send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderIds: ids })
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) {
+          alert('KargoNOVA Toplu Gönderim Hatası: ' + (out.error || 'Hata'));
+          return;
+        }
+        const okList = (out.results || []).filter(r => r.ok);
+        const failList = (out.results || []).filter(r => !r.ok);
+        selectedOrderIds.clear();
+        await loadAdminData();
+        if (failList.length > 0) {
+          alert(`${okList.length} sipariş gönderildi, ${failList.length} hata:\n` + failList.map(f => `#${f.orderId}: ${f.error}`).join('\n'));
+        } else {
+          notify(`${okList.length} sipariş KargoNOVA'ya gönderildi!`);
+        }
+      } catch (err) {
+        alert('KargoNOVA toplu gönderim hatası: ' + err.message);
+      }
+    }
+
+    async function openKargoNovaBarcodePdf(barcode) {
+      notify('KargoNOVA barkod PDF indiriliyor...');
+      try {
+        const res = await fetch('/api/admin/kargonova/barcode?barcode=' + encodeURIComponent(barcode));
+        const out = await res.json();
+        if (!res.ok || !out.ok || !out.base64) {
+          alert('Barkod PDF alınamadı: ' + (out.error || 'Bulunamadı'));
+          return;
+        }
+        const binStr = atob(out.base64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      } catch (err) {
+        alert('Barkod PDF hatası: ' + err.message);
       }
     }
 
