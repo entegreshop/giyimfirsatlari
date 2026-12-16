@@ -1649,9 +1649,7 @@ const server = http.createServer(async (req, res) => {
         const orderId = decodeURIComponent(pathname.replace('/api/admin/orders/', ''));
         const data = loadStoreData();
         if (req.method === 'DELETE') {
-          data.orders = (data.orders || []).filter(o => o.id !== orderId);
-          saveStoreData(data);
-          sendJson(res, 200, { ok: true });
+          sendJson(res, 403, { ok: false, error: 'Sipariş silme devre dışı bırakılmıştır. Siparişi İptal Edildi durumuna alabilirsiniz.' });
           return;
         }
         const body = await readJsonBody(req);

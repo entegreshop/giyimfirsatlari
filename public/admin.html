@@ -1419,7 +1419,6 @@
                 <button type="button" onclick="syncAllKargoNovaStatuses()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer">🔄 Kargo Durumlarını Güncelle</button>
                 <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkUpdateOrderStatus('delivered')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">📦 Teslim Edildi</button>
                 <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkPrintOrderSlips()" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition ${totalSelectedCount > 0 ? 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🖨️ Seçilenleri Yazdır${totalSelectedCount > 0 ? ` (${totalSelectedCount})` : ''}</button>
-                <button type="button" ${totalSelectedCount === 0 ? 'disabled' : ''} onclick="bulkDeleteOrders()" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${totalSelectedCount > 0 ? 'bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">🗑️ Toplu Sil</button>
               </div>
             </div>
           </div>
@@ -1459,7 +1458,6 @@
                         : `<button type="button" onclick="sendOrderToKargoNova('${esc(o.id)}')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold cursor-pointer">🚀 KargoNOVA</button>`
                       }
                       <button onclick="openPrintSlip('${esc(o.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">🖨️ Kargo Fişi</button>
-                      <button onclick="deleteOrder('${esc(o.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold cursor-pointer">Sil</button>
                     </div>
                   </div>
 
